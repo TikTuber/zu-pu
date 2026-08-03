@@ -1,1193 +1,2606 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=1200, initial-scale=1.0, user-scalable=yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>家谱树 · 电子化族谱登记</title>
-<style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { min-width: 1200px; font-family: "Microsoft YaHei", sans-serif; }
-body { background: #f7f3ee; padding: 10px; min-height: 100vh; }
-:root {
-    --paper: #fff;
-    --ink-main: #4a3520;
-    --ink-light: #867563;
-    --border: #e9dfd4;
-    --input-bg: #faf8f5;
-    --warn-red: #cc4444;
-}
-/* 顶部统计栏 */
-.stats-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 12px 16px;
-    background: #faf7f2;
-    border-radius: 10px;
-    margin-bottom: 16px;
-    align-items: center;
-}
-.stat-item { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-main); }
-.stat-num { font-size: 16px; font-weight: 600; min-width: 30px; text-align: center; }
-.stat-divider { color: #d3c4b3; }
-.toggle-indicator { display: inline-block; margin-right: 4px; font-size: 14px; color: var(--ink-light); cursor: pointer; padding: 2px 4px; border-radius: 4px; }
-/* 容器头部 */
-.container { max-width: 820px; margin: 0 auto; background: var(--paper); border-radius: 16px; padding: 20px; }
-.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
-.header h1 { font-size: 22px; color: var(--ink-main); display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.header h1 small { font-size: 13px; font-weight: 400; color: var(--ink-light); }
-.header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.header-actions button {
-    background: #fff;
-    border: 1px solid #d3c4b3;
-    border-radius: 8px;
-    padding: 6px 12px;
-    font-size: 13px;
-    color: var(--ink-main);
-    cursor: pointer;
-}
-.header-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
-.btn-danger { color: #b93c3c; border-color: #e8c8c8; }
-.btn-info { color: #2b749c; border-color: #bcd2e0; }
-.btn-share { color: #06bb5c; border-color: #06bb5c; }
-.btn-about { color: #8a6a4a; border-color: #d0c0b0; }
-.btn-undo { color: #6342d1; border-color: #d8d0f0; }
-.btn-redo { color: #229977; border-color: #c7e9e0; }
-/* 搜索栏 */
-.search-bar { display: flex; gap: 10px; margin-bottom: 16px; }
-.search-bar input {
-    flex: 1;
-    padding: 10px 14px;
-    border: 1px solid #e2d8ce;
-    border-radius: 10px;
-    font-size: 14px;
-    background: var(--input-bg);
-    outline: none;
-}
-.search-bar button {
-    padding: 10px 16px;
-    background: #8b7a6a;
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    font-size: 14px;
-    cursor: pointer;
-}
-/* 树形区域 */
-.tree-wrap { min-height: 300px; padding: 8px 4px; }
-.empty-tip { text-align: center; color: #b0a090; padding: 60px 0; font-size: 16px; }
-.tree-node { position: relative; padding-left: 22px; margin-bottom: 4px; }
-.tree-node::before {
-    content: '';
-    position: absolute;
-    left: 8px;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: #ddd3c8;
-}
-.tree-node:last-child::before { height: 30px; }
-.tree-node::after {
-    content: '';
-    position: absolute;
-    left: 8px;
-    top: 28px;
-    width: 16px;
-    height: 2px;
-    background: #ddd3c8;
-}
-.tree-node:last-child::after { display: none; }
-.node-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    margin: 4px 0;
-    background: #fcf9f5;
-    border-radius: 10px;
-    border-left: 5px solid #8b7a6a;
-    flex-wrap: wrap;
-}
-.node-row.son { border-left-color: #e64340; }
-.node-row.dau { border-left-color: #ff9bb2; }
-.node-row.spouse { border-left-color: #965a3e; background: #fcf3ef; }
-.node-name { font-size: 17px; font-weight: 600; }
-.son-name { color: #e64340; }
-.dau-name { color: #ff7b9c; }
-.spouse-name { color: #965a3e; }
-.root-name { color: #3a2a1a; }
-.name-highlight { background: #ffe066; padding: 0 3px; border-radius: 3px; }
-.node-ph, .node-desc { font-size: 12px; padding: 2px 8px; border-radius: 10px; }
-.node-ph { color: #776858; background: #eee8e0; }
-.node-desc { color: #998979; background: #f0ece6; }
-.node-actions { display: flex; gap: 6px; margin-left: auto; }
-.node-actions button {
-    background: transparent;
-    border: none;
-    font-size: 17px;
-    padding: 3px 6px;
-    cursor: pointer;
-    border-radius: 6px;
-}
-.btn-add { color: #2d7d46; }
-.btn-edit { color: #4a90d9; }
-.btn-del { color: #cc5555; }
-.children-wrap { padding-left: 16px; }
-/* 底部操作栏 */
-.footer-bar {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-top: 16px;
-    border-top: 1px solid #e8ddd0;
-    margin-top: 14px;
-}
-.footer-bar button {
-    padding: 10px 20px;
-    border: 1px solid #d0c0b0;
-    border-radius: 10px;
-    background: #faf7f2;
-    color: var(--ink-main);
-    font-size: 14px;
-    cursor: pointer;
-}
-.btn-primary { background: #8b7a6a; color: #fff; border-color: #8b7a6a; }
-.btn-fold { background: #e9dfd4; color: var(--ink-main); }
-/* 弹窗通用 */
-.modal-mask {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    z-index: 999;
-    justify-content: center;
-    align-items: center;
-    padding: 16px;
-}
-.modal-mask.active { display: flex; }
-.modal-box {
-    background: #fff;
-    border-radius: 16px;
-    max-width: 460px;
-    width: 100%;
-    max-height: 90vh;
-    overflow-y: auto;
-    padding: 24px;
-}
-.modal-box h2 { font-size: 20px; color: var(--ink-main); margin-bottom: 16px; border-bottom: 2px solid var(--border); padding-bottom: 12px; font-weight: 600; }
-.node-ref { color: #8b7a6a; font-weight: 400; font-size: 16px; }
-.modal-box label { display: block; font-size: 14px; font-weight: 500; color: #4a3a2a; margin: 12px 0 4px; }
-.required { color: var(--warn-red); font-weight: 700; margin-left: 2px; }
-.modal-box input, .modal-box select, .modal-box textarea, .muid-select-wrap select {
-    width: 100%;
-    padding: 10px 14px;
-    border: 1px solid #e0d6cc;
-    border-radius: 10px;
-    font-size: 14px;
-    background: var(--input-bg);
-    outline: none;
-    font-family: inherit;
-}
-input.error, select.error { border-color: var(--warn-red); background: #fff5f5; }
-textarea { min-height: 70px; resize: vertical; }
-.row2, .row3 { display: flex; gap: 12px; flex-wrap: wrap; }
-.row2 > * { flex: 1; min-width: 140px; }
-.row3 > * { flex: 1; min-width: 120px; }
-.modal-actions { display: flex; gap: 12px; margin-top: 20px; justify-content: flex-end; }
-.modal-actions button {
-    padding: 10px 24px;
-    border: none;
-    border-radius: 10px;
-    font-size: 14px;
-    cursor: pointer;
-}
-.btn-save { background: #8b7a6a; color: #fff; }
-.btn-cancel { background: #e0d6cc; color: var(--ink-main); }
-/* 关于弹窗文本 */
-.about-text { line-height: 1.7; color: var(--ink-main); font-size: 14px; }
-.about-text p { margin-bottom: 10px; }
-.about-tip { color: #c0392b; font-weight: 500; }
-/* Toast提示 */
-.toast {
-    position: fixed;
-    bottom: 40px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #3a2a1a;
-    color: #f0ece6;
-    padding: 12px 30px;
-    border-radius: 24px;
-    font-size: 14px;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 9999;
-    white-space: nowrap;
-    max-width: 90%;
-    text-align: center;
-}
-.toast.show { opacity: 1; }
-/* 分享导出选项 */
-.share-options { display: flex; flex-direction: column; gap: 14px; margin: 12px 0; }
-.share-options button {
-    padding: 14px 16px;
-    border: 1px solid #e0d6cc;
-    border-radius: 10px;
-    background: var(--input-bg);
-    font-size: 14px;
-    cursor: pointer;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-.btn-wechat { border-color: #07c160; background: #f0faf4; }
-.btn-json { border-color: #4a90d9; background: #f0f5fa; }
-.btn-txt { border-color: #9254de; background: #f7f2ff; }
-.btn-import { border-color: #c48b30; background: #fcf7ee; }
-.icon { font-size: 24px; }
-#importFile { display: none; }
-.add-mode-shidai { display: none; }
-</style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>家谱树·世系录 V8.1</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js">
+    </script>
+    <style>
+        /* ===== 全局重置 & 变量 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        :root {
+            --bg: #f5f0eb;
+            --paper: #fcfdfb;
+            --ink: #2c3a35;
+            --ink-light: #6d7f79;
+            --border: #dde5e2;
+            --input-bg: #f4f7f5;
+            --danger: #b83030;
+            --primary: #5b8c7c;
+            --primary-dark: #4a7566;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --font: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+            --transition: 0.25s ease;
+        }
+        html,
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            min-height: 100vh;
+            padding: 12px;
+            color: var(--ink);
+        }
+        button {
+            font-family: inherit;
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--paper);
+            border-radius: var(--radius);
+            padding: 20px 24px 18px;
+            box-shadow: var(--shadow);
+        }
+
+        /* ===== 头部 ===== */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 16px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--ink);
+        }
+        .header h1 small {
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--ink-light);
+        }
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .header-actions button {
+            background: #fff;
+            border: 1px solid #d3c4b3;
+            border-radius: var(--radius-sm);
+            padding: 5px 12px;
+            font-size: 13px;
+            color: var(--ink);
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .header-actions button:hover {
+            background: #f0ebe6;
+            border-color: #b8a898;
+        }
+        .header-actions button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        .btn-danger {
+            color: #b93c3c;
+            border-color: #e8c8c8;
+        }
+        .btn-danger:hover {
+            background: #fde8e8;
+        }
+        .btn-info {
+            color: #2b749c;
+            border-color: #bcd2e0;
+        }
+        .btn-info:hover {
+            background: #eaf2f8;
+        }
+        .btn-share {
+            color: #06bb5c;
+            border-color: #06bb5c;
+        }
+        .btn-share:hover {
+            background: #e6f9ed;
+        }
+        .btn-about {
+            color: #8a6a4a;
+            border-color: #d0c0b0;
+        }
+        .btn-about:hover {
+            background: #f5ede6;
+        }
+        .btn-undo {
+            color: #6342d1;
+            border-color: #d8d0f0;
+        }
+        .btn-undo:hover {
+            background: #f0edfb;
+        }
+        .btn-redo {
+            color: #229977;
+            border-color: #c7e9e0;
+        }
+        .btn-redo:hover {
+            background: #e6f6f0;
+        }
+        .btn-stats {
+            color: #b87c4b;
+            border-color: #e8d5c0;
+        }
+        .btn-stats:hover {
+            background: #f5ede6;
+        }
+
+        /* ===== 工具条 ===== */
+        .toolbar {
+            display: flex;
+            gap: 14px;
+            margin-bottom: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+            background: #faf7f2;
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+        }
+        .view-group {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        .view-group .vbtn {
+            padding: 7px 18px;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            font-size: 14px;
+            color: var(--ink-light);
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        .view-group .vbtn:hover {
+            background: rgba(0, 0, 0, 0.04);
+            color: var(--ink);
+        }
+        .view-group .vbtn.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+            box-shadow: 0 2px 8px rgba(91, 140, 124, 0.25);
+        }
+        .view-group .vbtn.active:hover {
+            background: var(--primary-dark);
+        }
+        .view-group .divider {
+            width: 1px;
+            height: 28px;
+            background: #e0d6cc;
+            margin: 0 4px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .actions button {
+            padding: 7px 14px;
+            border: 1px solid #d0c0b0;
+            border-radius: var(--radius-sm);
+            background: #faf7f2;
+            color: var(--ink);
+            font-size: 13px;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .actions button:hover {
+            background: #f0ebe6;
+        }
+        .actions .btn-primary {
+            background: #8b7a6a !important;
+            color: #fff !important;
+            border-color: #8b7a6a !important;
+        }
+        .actions .btn-primary:hover {
+            background: #6f5f4f !important;
+        }
+        .actions .btn-fold {
+            background: #e9dfd4 !important;
+        }
+        .actions .btn-fold:hover {
+            background: #ddd0c0 !important;
+        }
+
+        .search {
+            flex: 1;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            min-width: 180px;
+            margin-left: auto;
+        }
+        .search input {
+            flex: 1;
+            padding: 7px 14px;
+            border: 1px solid #e2d8ce;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            background: var(--input-bg);
+            outline: none;
+            transition: var(--transition);
+        }
+        .search input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(91, 140, 124, 0.15);
+        }
+        .search button {
+            padding: 7px 14px;
+            background: #8b7a6a;
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .search button:hover {
+            background: #6f5f4f;
+        }
+
+        /* ===== 视图容器 ===== */
+        .view-container {
+            min-height: 260px;
+            padding: 6px 2px;
+            position: relative;
+        }
+        .view-container .list-view,
+        .view-container .graph-view {
+            display: none;
+            width: 100%;
+        }
+        .view-container .list-view.active,
+        .view-container .graph-view.active {
+            display: block;
+        }
+        .graph-view {
+            height: 640px;
+            background: #e8dccc;
+            border-radius: 12px;
+            padding: 8px;
+            transition: height 0.2s;
+            position: relative;
+            box-shadow: inset 0 0 30px rgba(160, 130, 100, 0.15);
+        }
+        .graph-view .chart {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+        }
+        .empty-tip {
+            text-align: center;
+            color: #b0a090;
+            padding: 60px 0;
+            font-size: 16px;
+        }
+
+        /* ===== 节点信息显示区（图表下方） ===== */
+        .node-info-display {
+            margin-top: 12px;
+            padding: 12px 18px;
+            background: #f8f4ef;
+            border-radius: 8px;
+            border-left: 4px solid #8b7a6a;
+            font-size: 14px;
+            color: var(--ink);
+            line-height: 1.7;
+            min-height: 60px;
+            transition: all 0.15s;
+            box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.04);
+        }
+        .node-info-display .highlight-name {
+            font-weight: 700;
+            color: #4a3a2a;
+            font-size: 15px;
+        }
+        .node-info-display .info-label {
+            color: #7a6a5a;
+            margin-right: 4px;
+        }
+
+        /* ---- 树节点 ---- */
+        .tree-node {
+            position: relative;
+            padding-left: 22px;
+            margin-bottom: 2px;
+        }
+        .tree-node::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ddd3c8;
+        }
+        .tree-node:last-child::before {
+            height: 32px;
+        }
+        .tree-node::after {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 30px;
+            width: 16px;
+            height: 2px;
+            background: #ddd3c8;
+        }
+        .tree-node:last-child::after {
+            display: none;
+        }
+
+        .node-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 12px 7px 14px;
+            margin: 3px 0;
+            background: #fcf9f5;
+            border-radius: var(--radius-sm);
+            border-left: 5px solid #8b7a6a;
+            flex-wrap: wrap;
+            transition: var(--transition);
+        }
+        .node-row:hover {
+            background: #f6f1eb;
+        }
+        .node-row.son {
+            border-left-color: #e64340;
+        }
+        .node-row.dau {
+            border-left-color: #ff9bb2;
+        }
+        .node-row.spouse {
+            border-left-color: #965a3e;
+            background: #fcf3ef;
+        }
+        .node-row.spouse:hover {
+            background: #f6ece6;
+        }
+
+        .node-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .son-name {
+            color: #e64340;
+        }
+        .dau-name {
+            color: #e05a7a;
+        }
+        .spouse-name {
+            color: #965a3e;
+        }
+        .root-name {
+            color: #3a2a1a;
+        }
+        .name-highlight {
+            background: #ffe066;
+            padding: 0 3px;
+            border-radius: 3px;
+        }
+
+        .node-ph,
+        .node-desc {
+            font-size: 12px;
+            padding: 1px 10px;
+            border-radius: 12px;
+            background: #eee8e0;
+            color: #5e4f3f;
+            white-space: nowrap;
+        }
+        .node-desc {
+            background: #f0ece6;
+            color: #7a6a5a;
+        }
+
+        .node-actions {
+            display: flex;
+            gap: 4px;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+        .node-actions button {
+            background: transparent;
+            border: none;
+            font-size: 16px;
+            padding: 2px 6px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: var(--transition);
+            line-height: 1.4;
+        }
+        .node-actions button:hover {
+            background: rgba(0, 0, 0, 0.05);
+        }
+        .btn-add {
+            color: #2d7d46;
+        }
+        .btn-add:hover {
+            color: #1e5f32;
+        }
+        .btn-edit {
+            color: #4a90d9;
+        }
+        .btn-edit:hover {
+            color: #2a6fb5;
+        }
+        .btn-del {
+            color: #cc5555;
+        }
+        .btn-del:hover {
+            color: #aa3333;
+        }
+
+        .toggle-indicator {
+            display: inline-block;
+            font-size: 14px;
+            color: var(--ink-light);
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: var(--transition);
+            user-select: none;
+        }
+        .toggle-indicator:hover {
+            background: rgba(0, 0, 0, 0.06);
+        }
+
+        .children-wrap {
+            padding-left: 16px;
+        }
+
+        /* ===== 弹窗 ===== */
+        .modal-mask {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            backdrop-filter: blur(2px);
+        }
+        .modal-mask.active {
+            display: flex;
+        }
+        .modal-box {
+            background: #fff;
+            border-radius: var(--radius);
+            max-width: 480px;
+            width: 100%;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 24px 28px;
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.18);
+            animation: modalIn 0.2s ease;
+        }
+        .modal-box.wide {
+            max-width: 600px;
+        }
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .modal-box h2 {
+            font-size: 20px;
+            color: var(--ink);
+            margin-bottom: 14px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+            font-weight: 600;
+        }
+        .modal-box label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #4a3a2a;
+            margin: 10px 0 3px;
+        }
+        .modal-box input,
+        .modal-box select,
+        .modal-box textarea {
+            width: 100%;
+            padding: 9px 14px;
+            border: 1px solid #e0d6cc;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            background: var(--input-bg);
+            outline: none;
+            font-family: inherit;
+            transition: var(--transition);
+        }
+        .modal-box input:focus,
+        .modal-box select:focus,
+        .modal-box textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(91, 140, 124, 0.12);
+        }
+        .modal-box input.error,
+        .modal-box select.error {
+            border-color: var(--danger);
+            background: #fff5f5;
+        }
+        .modal-box textarea {
+            min-height: 64px;
+            resize: vertical;
+        }
+        .row2,
+        .row3 {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .row2>* {
+            flex: 1;
+            min-width: 130px;
+        }
+        .row3>* {
+            flex: 1;
+            min-width: 100px;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 18px;
+            justify-content: flex-end;
+        }
+        .modal-actions button {
+            padding: 9px 24px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-save {
+            background: #8b7a6a;
+            color: #fff;
+        }
+        .btn-save:hover {
+            background: #6f5f4f;
+        }
+        .btn-cancel {
+            background: #e0d6cc;
+            color: var(--ink);
+        }
+        .btn-cancel:hover {
+            background: #d0c4b8;
+        }
+        .btn-danger-sm {
+            background: #d9534f;
+            color: #fff;
+        }
+        .btn-danger-sm:hover {
+            background: #c9302c;
+        }
+
+        /* ===== 分享弹窗 ===== */
+        .share-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 12px 0;
+        }
+        .share-options button {
+            padding: 13px 16px;
+            border: 1px solid #e0d6cc;
+            border-radius: var(--radius-sm);
+            background: var(--input-bg);
+            font-size: 14px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: var(--transition);
+        }
+        .share-options button:hover {
+            background: #ece6e0;
+        }
+        .btn-wechat {
+            border-color: #07c160 !important;
+            background: #f0faf4 !important;
+        }
+        .btn-wechat:hover {
+            background: #ddf5e6 !important;
+        }
+        .btn-json {
+            border-color: #4a90d9 !important;
+            background: #f0f5fa !important;
+        }
+        .btn-json:hover {
+            background: #ddecf5 !important;
+        }
+        .btn-txt {
+            border-color: #9254de !important;
+            background: #f7f2ff !important;
+        }
+        .btn-txt:hover {
+            background: #ede6fa !important;
+        }
+        .btn-import {
+            border-color: #c48b30 !important;
+            background: #fcf7ee !important;
+        }
+        .btn-import:hover {
+            background: #f5edd9 !important;
+        }
+        .icon {
+            font-size: 22px;
+        }
+        #importFile {
+            display: none;
+        }
+
+        /* ===== 统计 ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 12px 0;
+        }
+        .stats-grid .stat-card {
+            background: #f8f5f0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            text-align: center;
+        }
+        .stats-grid .stat-card .num {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stats-grid .stat-card .label {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 14px;
+        }
+        .stats-table th,
+        .stats-table td {
+            padding: 6px 12px;
+            border: 1px solid #eee;
+            text-align: center;
+        }
+        .stats-table th {
+            background: #f0ebe6;
+        }
+
+        /* ===== 关于 ===== */
+        .about-text {
+            line-height: 1.7;
+            color: var(--ink);
+            font-size: 14px;
+        }
+        .about-text p {
+            margin-bottom: 8px;
+        }
+        .about-tip {
+            color: #c0392b;
+            font-weight: 500;
+        }
+
+        /* ===== 日志 ===== */
+        .log-list {
+            max-height: 360px;
+            overflow-y: auto;
+            margin: 12px 0;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .log-item {
+            padding: 8px 14px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            gap: 12px;
+            align-items: baseline;
+        }
+        .log-item:last-child {
+            border-bottom: none;
+        }
+        .log-time {
+            color: #999;
+            font-size: 12px;
+            white-space: nowrap;
+            min-width: 140px;
+        }
+        .log-action {
+            font-weight: 600;
+            color: var(--primary);
+            min-width: 50px;
+        }
+        .log-desc {
+            color: var(--ink);
+            word-break: break-all;
+        }
+        .log-empty {
+            text-align: center;
+            color: #999;
+            padding: 30px 0;
+        }
+
+        /* ===== Toast ===== */
+        .toast {
+            position: fixed;
+            bottom: 36px;
+            left: 50%;
+            transform: translateX(-50%) translateY(12px);
+            background: #2c3a35;
+            color: #f0ece6;
+            padding: 11px 32px;
+            border-radius: 30px;
+            font-size: 14px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9999;
+            white-space: nowrap;
+            max-width: 92%;
+            text-align: center;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ===== 图形菜单 ===== */
+        #graphMenu {
+            display: none;
+            position: fixed;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+            padding: 6px 0;
+            z-index: 1100;
+            min-width: 180px;
+            font-family: var(--font);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            animation: menuFadeIn 0.18s ease;
+        }
+        @keyframes menuFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(-6px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        #graphMenu .menu-header {
+            padding: 8px 16px 6px 16px;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--ink);
+            border-bottom: 1px solid #eee;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        #graphMenu .menu-header .menu-close {
+            cursor: pointer;
+            font-size: 18px;
+            color: #999;
+            line-height: 1;
+            padding: 0 4px;
+            transition: var(--transition);
+        }
+        #graphMenu .menu-header .menu-close:hover {
+            color: #333;
+        }
+        #graphMenu .menu-item {
+            display: block;
+            width: 100%;
+            padding: 9px 18px;
+            border: none;
+            background: none;
+            text-align: left;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--ink);
+            transition: var(--transition);
+            border-radius: 0;
+            font-family: inherit;
+            line-height: 1.4;
+        }
+        #graphMenu .menu-item:hover {
+            background: #f0ebe6;
+        }
+        #graphMenu .menu-item .mi-icon {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+        #graphMenu .menu-item.menu-del {
+            color: #cc5555;
+        }
+        #graphMenu .menu-item.menu-del:hover {
+            background: #fde8e8;
+        }
+        #graphMenu .menu-item:first-of-type {
+            border-radius: 10px 10px 0 0;
+        }
+        #graphMenu .menu-item:last-of-type {
+            border-radius: 0 0 10px 10px;
+        }
+        #graphMenu .menu-divider {
+            height: 1px;
+            background: #eee;
+            margin: 4px 12px;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 820px) {
+            .app {
+                padding: 14px 16px;
+            }
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            .view-group {
+                justify-content: center;
+            }
+            .actions {
+                justify-content: center;
+            }
+            .search {
+                margin-left: 0;
+                width: 100%;
+            }
+            .header h1 {
+                font-size: 19px;
+            }
+            .header h1 small {
+                font-size: 12px;
+            }
+            .header-actions button {
+                font-size: 12px;
+                padding: 4px 10px;
+            }
+            .node-row {
+                padding: 6px 10px;
+                font-size: 14px;
+            }
+            .node-name {
+                font-size: 15px;
+            }
+            .node-ph,
+            .node-desc {
+                font-size: 11px;
+                padding: 1px 8px;
+            }
+            .modal-box {
+                padding: 18px 16px;
+                max-width: 100%;
+                margin: 8px;
+            }
+            .row2>*,
+            .row3>* {
+                min-width: 100px;
+            }
+            .tree-node {
+                padding-left: 16px;
+            }
+            .children-wrap {
+                padding-left: 10px;
+            }
+            .graph-view {
+                height: 480px;
+            }
+            .node-info-display {
+                font-size: 13px;
+                padding: 10px 14px;
+                min-height: 50px;
+            }
+            #graphMenu {
+                min-width: 150px;
+            }
+            #graphMenu .menu-item {
+                padding: 8px 14px;
+                font-size: 13px;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 480px) {
+            body {
+                padding: 6px;
+            }
+            .app {
+                padding: 10px 10px;
+                border-radius: 10px;
+            }
+            .header h1 {
+                font-size: 17px;
+            }
+            .header-actions {
+                gap: 4px;
+            }
+            .header-actions button {
+                font-size: 11px;
+                padding: 3px 8px;
+            }
+            .view-group .vbtn {
+                font-size: 13px;
+                padding: 5px 12px;
+            }
+            .actions button {
+                font-size: 12px;
+                padding: 5px 10px;
+            }
+            .search input {
+                font-size: 13px;
+                padding: 7px 10px;
+            }
+            .search button {
+                font-size: 13px;
+                padding: 7px 10px;
+            }
+            .node-row {
+                padding: 5px 8px;
+                gap: 4px;
+                border-left-width: 4px;
+            }
+            .node-name {
+                font-size: 14px;
+            }
+            .node-actions button {
+                font-size: 14px;
+                padding: 1px 4px;
+            }
+            .modal-box h2 {
+                font-size: 18px;
+            }
+            .modal-actions button {
+                padding: 7px 16px;
+                font-size: 13px;
+            }
+            .toast {
+                font-size: 13px;
+                padding: 9px 20px;
+                bottom: 20px;
+            }
+            .tree-node {
+                padding-left: 12px;
+            }
+            .tree-node::before {
+                left: 4px;
+            }
+            .tree-node::after {
+                left: 4px;
+                width: 12px;
+            }
+            .children-wrap {
+                padding-left: 6px;
+            }
+            .graph-view {
+                height: 360px;
+            }
+            .node-info-display {
+                font-size: 12px;
+                padding: 8px 10px;
+                min-height: 44px;
+            }
+            #graphMenu {
+                min-width: 130px;
+            }
+            #graphMenu .menu-item {
+                padding: 7px 12px;
+                font-size: 12px;
+            }
+            #graphMenu .menu-header {
+                font-size: 12px;
+                padding: 6px 12px 4px 12px;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
-<div class="container" id="app">
-    <div class="header">
-        <h1>📜 族谱电子化登记 <small id="zxmingDisplay"></small></h1>
-        <div class="header-actions">
-            <button id="btnUndo" onclick="undoAction()" class="btn-undo">↩ 撤销</button>
-            <button id="btnRedo" onclick="redoAction()" class="btn-redo">↪ 重做</button>
-            <button onclick="openInfoModal()" class="btn-info">📋 世系信息</button>
-            <button onclick="openShareModal()" class="btn-share">📤 备份/导出族谱</button>
-            <button onclick="resetAll()" class="btn-danger">↺ 重置</button>
-            <button onclick="openAboutModal()" class="btn-about">ℹ️ 关于</button>
-        </div>
-    </div>
-    <div class="stats-bar" id="statsBar">
-        <span class="stat-item">
-            <span class="stat-label">👥 人数</span>
-            <span class="stat-num" id="statTotal">0</span>
-        </span>
-        <span class="stat-divider">|</span>
-        <span class="stat-item">
-            <span class="stat-label">👨 子</span>
-            <span class="stat-num" id="statSon">0</span>
-        </span>
-        <span class="stat-divider">|</span>
-        <span class="stat-item">
-            <span class="stat-label">👩 女</span>
-            <span class="stat-num" id="statDaughter">0</span>
-        </span>
-        <span class="stat-divider">|</span>
-        <span class="stat-item">
-            <span class="stat-label">💑 配</span>
-            <span class="stat-num" id="statSpouse">0</span>
-        </span>
-    </div>
-    <div class="search-bar">
-        <input type="text" id="searchInput" placeholder="🔍 输入谱名、字号检索族人" oninput="handleSearchInput()">
-        <button onclick="clearSearch()">清空检索</button>
-    </div>
-    <div class="tree-wrap" id="treeWrap">
-        <div class="empty-tip">加载中...</div>
-    </div>
-    <div class="footer-bar">
-        <button onclick="openAddNode(null)" class="btn-primary">＋ 添加始祖（根节点）</button>
-        <button onclick="expandAll()" class="btn-fold">📂 全部展开</button>
-        <button onclick="collapseAll()" class="btn-fold">📁 全部折叠</button>
-    </div>
-</div>
-<!-- 人员编辑弹窗 -->
-<div class="modal-mask" id="modalMask">
-    <div class="modal-box">
-        <h2 id="modalTitle">编辑家族族人信息</h2>
-        <input type="hidden" id="editMeid">
-        <div class="row2">
-            <div>
-                <label>谱名 <span class="required">*</span></label>
-                <input type="text" id="fMing" placeholder="填写族谱正式名">
+
+    <div class="app" id="app">
+        <!-- 头部 -->
+        <header class="header">
+            <h1>📜 支谱·世系录 <small id="zxDisplay"></small></h1>
+            <div class="header-actions">
+                <button id="btnUndo" onclick="undo()" class="btn-undo" title="撤销">↩ 撤销</button>
+                <button id="btnRedo" onclick="redo()" class="btn-redo" title="重做">↪ 重做</button>
+                <button onclick="openInfo()" class="btn-info" title="支系信息">📋 世系信息</button>
+                <button onclick="openShare()" class="btn-share" title="备份/导出">📤 备份/导出</button>
+                <button onclick="openStats()" class="btn-stats" title="统计">📊 统计</button>
+                <button onclick="resetAll()" class="btn-danger" title="重置">↺ 重置</button>
+                <button onclick="openAbout()" class="btn-about" title="关于">ℹ️ 关于</button>
             </div>
-            <div>
-                <label>字号</label>
-                <input type="text" id="fZihao" placeholder="字、号、别名">
+        </header>
+
+        <!-- 工具条 -->
+        <div class="toolbar">
+            <div class="view-group">
+                <button class="vbtn active" id="viewListBtn" onclick="switchView('list')">☰ 缩进列表</button>
+                <span class="divider"></span>
+                <button class="vbtn" id="viewGraphBtn" onclick="switchView('graph')">🌳 思维导图</button>
+            </div>
+
+            <div class="actions">
+                <button onclick="openLog()" class="btn-primary">🕒 事件日志</button>
+                <button onclick="expandAll()" class="btn-fold">🔻 全部展开</button>
+                <button onclick="collapseAll()" class="btn-fold">🔺 全部折叠</button>
+            </div>
+
+            <div class="search">
+                <input type="text" id="searchInput" placeholder="🔍 谱名 / 字号检索" oninput="onSearch()" />
+                <button onclick="clearSearch()">✖ 清除</button>
             </div>
         </div>
-        <div class="row3">
-            <div>
-                <label>与上级关系</label>
-                <select id="fUpgx">
-                    <option value="子">子</option>
-                    <option value="女">女</option>
-                    <option value="配">配</option>
-                </select>
+
+        <!-- 视图 -->
+        <div class="view-container">
+            <div class="list-view active" id="listView">
+                <div id="treeWrap"><div class="empty-tip">⏳ 加载中…</div></div>
             </div>
-            <div>
-                <label>本房排行</label>
-                <input type="text" id="fPaihang" placeholder="配偶">
-            </div>
-            <div class="add-mode-shidai" id="shidaiWrap">
-                <label>世代</label>
-                <input type="number" id="fShidai" value="1" min="1">
-            </div>
-        </div>
-        <div class="row2">
-            <div>
-                <label>父ID（配填写夫ID）</label>
-                <input type="text" id="fUpid" placeholder="示例 p2">
-            </div>
-            <div>
-                <label>母ID（配无需填写）</label>
-                <div class="muid-select-wrap">
-                    <select id="fMuidSelect">
-                        <option value="">— 无 —</option>
-                    </select>
+            <div class="graph-view" id="graphView">
+                <div id="chartContainer" class="chart"></div>
+                <!-- ===== 节点信息显示区（图表下方） ===== -->
+                <div id="nodeInfoDisplay" class="node-info-display">
+                    🖱 悬停节点查看详情
                 </div>
             </div>
         </div>
-        <label>祖籍/籍贯</label>
-        <input type="text" id="fJiguan" placeholder="原乡、迁徙地">
-        <div class="row2">
-            <div>
-                <label>生辰</label>
-                <input type="text" id="fShengri" placeholder="如 一九一〇年三月">
+    </div>
+
+    <!-- ===== 编辑弹窗 ===== -->
+    <div class="modal-mask" id="modalMask">
+        <div class="modal-box">
+            <h2 id="modalTitle">编辑族人信息</h2>
+            <input type="hidden" id="editMeid" />
+            <div class="row2">
+                <div><label>谱名 <span class="required">*</span></label><input type="text" id="fMing" placeholder="族谱正式名" /></div>
+                <div><label>字号</label><input type="text" id="fZihao" placeholder="字、号、别名" /></div>
             </div>
-            <div>
-                <label>逝世日期</label>
-                <input type="text" id="fMori" placeholder="如 一九九二年冬">
+            <div class="row3">
+                <div><label>与上级关系</label>
+                    <select id="fUpgx"><option value="子">子</option><option value="女">女</option><option value="配">配</option></select>
+                </div>
+                <div><label>本房排行</label><input type="text" id="fPaihang" placeholder="配偶" /></div>
+                <div id="shidaiWrap"><label>世代</label><input type="number" id="fShidai" value="1" min="1" /></div>
+            </div>
+            <div class="row2">
+                <div><label>父ID <span style="color:#888;">（配填夫ID）</span></label><input type="text" id="fUpid" placeholder="例 p2" /></div>
+                <div><label>母ID</label><select id="fMuidSelect"><option value="">— 无 —</option></select></div>
+            </div>
+            <label>祖籍 / 籍贯</label><input type="text" id="fJiguan" placeholder="原乡、迁徙地" />
+            <div class="row2">
+                <div><label>生辰</label><input type="text" id="fShengri" placeholder="如 一九一〇年三月" /></div>
+                <div><label>逝世</label><input type="text" id="fMori" placeholder="如 一九九二年冬" /></div>
+            </div>
+            <label>安葬地点</label><input type="text" id="fZangdi" placeholder="墓葬位置" />
+            <label>后人联系方式</label><input type="text" id="fLxfs" placeholder="家族后人电话" />
+            <label>生平简介 / 功德 / 备注</label><textarea id="fJianjie" placeholder="人物事迹、迁徙、功名、子嗣补充"></textarea>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-save" onclick="saveNode()">保存</button>
             </div>
         </div>
-        <label>安葬地点/坟茔</label>
-        <input type="text" id="fZangdi" placeholder="墓葬位置">
-        <label>后人联系方式</label>
-        <input type="text" id="fLxfs" placeholder="家族后人电话">
-        <label>生平简介、功德、备注</label>
-        <textarea id="fJianjie" placeholder="人物事迹、迁徙、功名、子嗣补充"></textarea>
-        <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModal()">取消</button>
-            <button class="btn-save" onclick="saveNode()">保存族人信息</button>
+    </div>
+
+    <!-- ===== 支系信息弹窗 ===== -->
+    <div class="modal-mask" id="infoModalMask">
+        <div class="modal-box">
+            <h2>📋 本支系族谱基础信息</h2>
+            <label>房号 / 支系名称</label><input type="text" id="fZxming" placeholder="如：长房、二房、XX公支" />
+            <label>族谱创建 / 修改日期</label><input type="text" id="fZxdate" placeholder="例：2026年07月21日" />
+            <label>支系源流备注</label><textarea id="fBeizhu" placeholder="家族迁徙、始祖源流、分支说明"></textarea>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeInfo()">取消</button>
+                <button class="btn-save" onclick="saveInfo()">保存支系信息</button>
+            </div>
         </div>
     </div>
-</div>
-<!-- 分支信息弹窗 -->
-<div class="modal-mask" id="infoModalMask">
-    <div class="modal-box">
-        <h2>📋 本支系族谱基础信息</h2>
-        <label>房号/支系名称</label>
-        <input type="text" id="fZxming" placeholder="如：长房、二房、XX公支">
-        <label>族谱创建/修改日期</label>
-        <input type="text" id="fZxdate" placeholder="例：2026年07月21日">
-        <label>支系源流备注</label>
-        <textarea id="fBeizhu" placeholder="家族迁徙、始祖源流、分支说明"></textarea>
-        <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeInfoModal()">取消</button>
-            <button class="btn-save" onclick="saveInfo()">保存支系信息</button>
+
+    <!-- ===== 备份/导出弹窗 ===== -->
+    <div class="modal-mask" id="shareModalMask">
+        <div class="modal-box">
+            <h2>📤 族谱备份 · 导出 · 恢复</h2>
+            <p style="color:#666;font-size:14px;margin-bottom:10px;">导出 JSON 可跨设备导入恢复完整族谱</p>
+            <div class="share-options">
+                <button class="btn-json" onclick="exportJSON()"><span class="icon">📄</span> 导出完整 JSON 备份</button>
+                <button class="btn-wechat" onclick="exportCSV()"><span class="icon">📊</span> 导出 CSV 表格（Excel）</button>
+                <button class="btn-txt" onclick="exportTXT()"><span class="icon">🌳</span> 导出传统树形 TXT 世系</button>
+                <button class="btn-import" onclick="document.getElementById('importFile').click()"><span class="icon">📂</span> 导入 JSON 备份恢复族谱</button>
+            </div>
+            <input type="file" id="importFile" accept=".json" onchange="importJSON(this)" />
+            <div class="modal-actions"><button class="btn-cancel" onclick="closeShare()">关闭</button></div>
         </div>
     </div>
-</div>
-<!-- 备份导出弹窗 -->
-<div class="modal-mask" id="shareModalMask">
-    <div class="modal-box">
-        <h2>📤 族谱备份、导出、恢复</h2>
-        <p style="color:#666;font-size:14px;margin-bottom:12px;">导出JSON可跨设备导入恢复完整族谱</p>
-        <div class="share-options">
-            <button class="btn-json" onclick="shareToWechatJSON()">
-                <span class="icon">📄</span>
-                <span>导出完整JSON备份</span>
-            </button>
-            <button class="btn-wechat" onclick="shareToWechatCSV()">
-                <span class="icon">📊</span>
-                <span>导出CSV表格（Excel打开）</span>
-            </button>
-            <button class="btn-txt" onclick="exportTreeTxt()">
-                <span class="icon">🌳</span>
-                <span>导出传统树形TXT世系</span>
-            </button>
-            <button class="btn-import" onclick="document.getElementById('importFile').click()">
-                <span class="icon">📂</span>
-                <span>导入JSON备份恢复族谱</span>
-            </button>
-        </div>
-        <input type="file" id="importFile" accept=".json" onchange="importJsonData(this)">
-        <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeShareModal()">关闭窗口</button>
+
+    <!-- ===== 统计弹窗 ===== -->
+    <div class="modal-mask" id="statsModalMask">
+        <div class="modal-box wide">
+            <h2>📊 族谱统计仪表板</h2>
+            <div id="statsContent"></div>
+            <div class="modal-actions"><button class="btn-cancel" onclick="closeStats()">关闭</button></div>
         </div>
     </div>
-</div>
-    <!-- 关于弹窗 -->
+
+    <!-- ===== 关于弹窗 ===== -->
     <div class="modal-mask" id="aboutModalMask">
         <div class="modal-box">
-            <h2>ℹ️ 关于本族谱工具<span style="font-size:0.8em;opacity:0.65;">V5.6</span></h2>
             <div class="about-text">
-                <p>本工具为本地网页族谱登记系统，无需联网，所有数据仅保存在当前浏览器本地存储。</p>
-                <p class="about-tip">⚠️ 重要提醒：更换浏览器、清除缓存、重装系统会丢失数据，请定期导出JSON文件备份！</p>
-                <p>核心功能：</p>
-                <p>1. 树形可视化录入始祖、子女、配偶信息，支持字号、籍贯、生辰、葬地、生平备注；<br>
-                2. 支持撤销/重做、一键展开/折叠树、关键词检索（匹配谱名+字号）；<br>
-                3. 三种导出格式：JSON完整备份、Excel表格CSV、传统文本族谱；<br>
-                4. 导入JSON文件可完整恢复全部族人数据。</p>
-                <p>数据规范：分为始祖根节点、子、女、配偶四类，系统自动计算世代、自动排序排行。</p>
-                <p style="text-align:center;color:#666;margin-top:8px;">愿宗枝繁茂，世代绵延；祖德流芳，后昆昌盛。</p>
+                <h2>ℹ️ 关于本族谱工具 <span style="font-size:0.75em;opacity:0.6;">V8.1</span></h2>
+                <p><strong>💾 数据存储：</strong>本工具为纯本地网页，<strong>无需联网</strong>，所有数据仅保存在当前浏览器的 <strong>localStorage（本地存储空间）</strong> 中。</p>
+                <p class="about-tip">⚠️ 重要提醒：更换浏览器、清除缓存、重装系统会丢失数据，请务必定期使用“备份/导出”功能保存 JSON 文件！</p>
+                <hr style="border:0;border-top:1px solid #eee;margin:10px 0;" />
+                <p><strong>🖱️ 操作指南：</strong></p>
+                <p>• <strong>列表视图</strong>：点击节点旁的 ▶/▼ 展开或折叠分支。</p>
+                <p>• <strong>思维导图</strong>：<strong>单击</strong>节点弹出操作菜单，菜单中包含“展开/折叠”选项；<strong>双击</strong>节点也可展开/折叠子分支。<br />
+                <strong>搜索时</strong>，匹配节点及其整棵完整分支（祖先 + 自身 + 所有后代）均以金色高亮，其余节点半透明，所有节点均可正常双击展开/折叠。<br />
+                <strong>悬停节点</strong>，信息将显示在图表下方区域，不遮挡视图。</p>
+                <hr style="border:0;border-top:1px solid #eee;margin:10px 0;" />
+                <p><strong>⚙️ 核心功能：</strong></p>
+                <p>1. 树形可视化录入始祖、子女、配偶，支持字号、籍贯、生辰、葬地、生平备注；<br />
+                    2. 支持撤销 / 重做（保留最近10次快照）、一键展开 / 折叠、关键词检索（谱名 + 字号），检索自动展开匹配路径；<br />
+                    3. 三种导出格式：JSON 完整备份、Excel 表格 CSV、传统文本族谱；<br />
+                    4. 导入 JSON 文件可完整恢复全部族人数据；<br />
+                    5. 统计仪表板展示总人数、世代分布、平均子女数、最大深度等；<br />
+                    6. 事件日志记录所有增删改导入重置操作，方便追溯变更。</p>
+                <p style="text-align:center;color:#666;margin-top:12px;">愿宗枝繁茂，世代绵延；祖德流芳，后昆昌盛。</p>
+            </div>
+            <div class="modal-actions"><button class="btn-cancel" onclick="closeAbout()">关闭</button></div>
         </div>
-        <div class="modal-actions">
-                <button class="btn-cancel" onclick="closeAboutModal()">关闭</button>
+    </div>
+
+    <!-- ===== 事件日志弹窗 ===== -->
+    <div class="modal-mask" id="logModalMask">
+        <div class="modal-box wide">
+            <h2>📋 事件日志 <span style="font-size:14px;font-weight:400;color:#888;">（按时间倒序）</span></h2>
+            <div id="logList" class="log-list"></div>
+            <div class="modal-actions">
+                <button class="btn-danger-sm" onclick="clearLogs()">🗑 清空日志</button>
+                <button class="btn-cancel" onclick="closeLog()">关闭</button>
             </div>
         </div>
     </div>
-<div class="toast" id="toast"></div>
-<script>
-// 全局常量
-const STORAGE_KEY = 'slzp_v2_data';
-const HISTORY_KEY = 'slzp_v2_history';
-const EXPAND_STATE_KEY = 'slzp_expand_state_v3';
-const MAX_HISTORY_COUNT = 30;
-// 全局状态
-let undoStack = [];
-let redoStack = [];
-let expandState = {};
-let searchTimer = null;
-let data = null;
-// 初始化视口
-(function(){
-    const vp = document.querySelector('meta[name="viewport"]');
-    if(vp){
-        vp.setAttribute('content','width=1200, initial-scale=1.0, user-scalable=yes');
-    }else{
-        const m = document.createElement('meta');
-        m.name = 'viewport';
-        m.content = 'width=1200, initial-scale=1.0, user-scalable=yes';
-        document.head.appendChild(m);
-    }
-})();
-// 折叠状态管理
-function loadExpandState() {
-    try {
-        const raw = localStorage.getItem(EXPAND_STATE_KEY);
-        if (raw) expandState = JSON.parse(raw);
-        else data.persons.forEach(p => expandState[p.meid] = getNodeDepth(p.meid) < 3);
-    } catch (e) { expandState = {}; }
-}
-function saveExpandState() {
-    localStorage.setItem(EXPAND_STATE_KEY, JSON.stringify(expandState));
-}
-function getNodeDepth(meid) {
-    let depth = 0;
-    let curr = getPerson(meid);
-    while(curr && curr.upid) {
-        depth++;
-        curr = getPerson(curr.upid);
-    }
-    return depth;
-}
-function toggleExpand(meid) {
-    expandState[meid] = !expandState[meid];
-    saveExpandState();
-    renderTree();
-}
-function expandAll() {
-    data.persons.forEach(p => expandState[p.meid] = true);
-    saveExpandState();
-    renderTree();
-    showToast('全部分支已展开');
-}
-function collapseAll() {
-    data.persons.forEach(p => expandState[p.meid] = false);
-    saveExpandState();
-    renderTree();
-    showToast('全部分支已折叠');
-}
-function isExpanded(meid, keyword) {
-    const person = getPerson(meid);
-    if(keyword && (person.ming.includes(keyword) || person.zihao.includes(keyword) || hasMatchChild(person, keyword))) return true;
-    return expandState[meid] !== false;
-}
-function hasMatchChild(person, keyword) {
-    const children = getChildren(person.meid);
-    for(let c of children) {
-        if(c.ming.includes(keyword) || c.zihao.includes(keyword) || hasMatchChild(c, keyword)) return true;
-    }
-    return false;
-}
-// 默认数据模板
-function getDefaultData() {
-    return {
-        info: { zxming: '某某房', zxdate: new Date().toLocaleDateString(), beizhu: '' },
-        persons: [{ meid: 'p1', upid: null, muid: null, ming: '始祖', zihao: '', upgx: '子', paihang: "1", shidai: 1, jiguan: '', shengri: '', mori: '', zangdi: '', lxfs: '', jianjie: '' }]
-    };
-}
-// 撤销重做快照
-function createSnapshot() { return JSON.parse(JSON.stringify(data)); }
-function pushHistorySnapshot() {
-    undoStack.push(createSnapshot());
-    if (undoStack.length > MAX_HISTORY_COUNT) undoStack.shift();
-    redoStack = [];
-    saveHistoryToLocal();
-    refreshUndoRedoBtnState();
-}
-function saveHistoryToLocal() {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify({ undoStack, redoStack }));
-}
-function loadHistoryFromLocal() {
-    try {
-        const raw = localStorage.getItem(HISTORY_KEY);
-        if (raw) {
-            const hist = JSON.parse(raw);
-            undoStack = hist.undoStack || [];
-            redoStack = hist.redoStack || [];
+
+    <!-- ===== 图形菜单 ===== -->
+    <div id="graphMenu">
+        <div class="menu-header"><span id="gMenuTitle">操作</span><span class="menu-close" onclick="closeGraphMenu()">✕</span></div>
+        <button class="menu-item" id="gMenuAdd" onclick="gAdd()"><span class="mi-icon">➕</span> 添加子女 / 配偶</button>
+        <button class="menu-item" id="gMenuToggle" onclick="gToggle()"><span class="mi-icon">▶</span> 展开 / 折叠</button>
+        <button class="menu-item" id="gMenuEdit" onclick="gEdit()"><span class="mi-icon">✏️</span> 编辑</button>
+        <div class="menu-divider"></div>
+        <button class="menu-item menu-del" id="gMenuDel" onclick="gDelete()"><span class="mi-icon">🗑</span> 删除</button>
+    </div>
+
+    <!-- ===== Toast ===== -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ============================================================
+        //  常量 & 状态
+        // ============================================================
+        const STORAGE_KEY = 'slzp_v7_data';
+        const HISTORY_KEY = 'slzp_v7_history';
+        const EXPAND_KEY = 'slzp_expand_state_v7';
+        const LOG_KEY = 'slzp_event_logs';
+        const MAX_HISTORY = 10;
+        const DATA_VERSION = '2.0';
+
+        let data = null;
+        let undoStack = [];
+        let redoStack = [];
+        let expandState = {};
+        let currentView = 'list';
+        let chart = null;
+        let gMeid = null;
+        let gTarget = null;
+        let toastTimer = null;
+        let searchTimer = null;
+
+        // ---------- 缓存与索引 ----------
+        let childrenCache = new Map(); // key: parentId, value: Array of persons
+        let searchIndex = new Map(); // key: keyword, value: Set of meid
+
+        // ============================================================
+        //  DOM 引用
+        // ============================================================
+        const $ = id => document.getElementById(id);
+        const el = {
+            treeWrap: $('treeWrap'),
+            listView: $('listView'),
+            graphView: $('graphView'),
+            chart: $('chartContainer'),
+            search: $('searchInput'),
+            zxDisplay: $('zxDisplay'),
+            toast: $('toast'),
+            modal: $('modalMask'),
+            infoModal: $('infoModalMask'),
+            shareModal: $('shareModalMask'),
+            statsModal: $('statsModalMask'),
+            statsContent: $('statsContent'),
+            aboutModal: $('aboutModalMask'),
+            logModal: $('logModalMask'),
+            logList: $('logList'),
+            editMeid: $('editMeid'),
+            fMing: $('fMing'),
+            fZihao: $('fZihao'),
+            fUpgx: $('fUpgx'),
+            fUpid: $('fUpid'),
+            fMuidSelect: $('fMuidSelect'),
+            fPaihang: $('fPaihang'),
+            fShidai: $('fShidai'),
+            fJiguan: $('fJiguan'),
+            fShengri: $('fShengri'),
+            fMori: $('fMori'),
+            fZangdi: $('fZangdi'),
+            fLxfs: $('fLxfs'),
+            fJianjie: $('fJianjie'),
+            fZxming: $('fZxming'),
+            fZxdate: $('fZxdate'),
+            fBeizhu: $('fBeizhu'),
+            modalTitle: $('modalTitle'),
+            btnUndo: $('btnUndo'),
+            btnRedo: $('btnRedo'),
+            viewList: $('viewListBtn'),
+            viewGraph: $('viewGraphBtn'),
+            gMenu: $('graphMenu'),
+            gMenuTitle: $('gMenuTitle'),
+            gMenuAdd: $('gMenuAdd'),
+            gMenuToggle: $('gMenuToggle'),
+            gMenuEdit: $('gMenuEdit'),
+            gMenuDel: $('gMenuDel'),
+        };
+
+        // ============================================================
+        //  工具函数
+        // ============================================================
+        const getPerson = id => data.persons.find(p => p.meid === id);
+
+        // ----- 使用缓存获取子节点 -----
+        function getChildren(id) {
+            return childrenCache.get(id) || [];
         }
-    } catch (e) { undoStack = []; redoStack = []; }
-    refreshUndoRedoBtnState();
-}
-function undoAction() {
-    if (undoStack.length === 0) return showToast('暂无可撤销操作');
-    redoStack.push(createSnapshot());
-    data = undoStack.pop();
-    saveData(); renderTree(); saveHistoryToLocal(); refreshUndoRedoBtnState(); refreshStats();
-    showToast('已撤销上一步操作');
-}
-function redoAction() {
-    if (redoStack.length === 0) return showToast('暂无可重做操作');
-    undoStack.push(createSnapshot());
-    data = redoStack.pop();
-    saveData(); renderTree(); saveHistoryToLocal(); refreshUndoRedoBtnState(); refreshStats();
-    showToast('已重做操作');
-}
-function refreshUndoRedoBtnState() {
-    document.getElementById('btnUndo').disabled = undoStack.length === 0;
-    document.getElementById('btnRedo').disabled = redoStack.length === 0;
-}
-// 数据加载与兼容处理
-function loadData() {
-    loadHistoryFromLocal();
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.persons && parsed.info) {
-                data = parsed;
-                if (!data.info.zxdate) data.info.zxdate = new Date().toLocaleDateString();
-                data.persons.forEach(p=>{
-                    if(p.shidai === undefined) p.shidai = 1;
-                    if(p.paihang === undefined) p.paihang = "1";
-                    if(p.zihao === undefined) p.zihao = "";
-                    if(typeof p.paihang === "number") p.paihang = String(p.paihang);
-                });
-                if (!data.persons.some(p => p.meid === 'p1')) {
-                    data.persons.unshift({ meid: 'p1', upid: null, muid: null, ming: '始祖', zihao: '', upgx: '子', paihang: "1", shidai:1, jiguan: '', shengri: '', mori: '', zangdi: '', lxfs: '', jianjie: '' });
+
+        // ----- 构建缓存和索引 -----
+        function rebuildCache() {
+            if (!data || !data.persons) return;
+            // 重建 childrenCache
+            const map = new Map();
+            data.persons.forEach(p => {
+                const parentId = p.upid;
+                if (parentId) {
+                    if (!map.has(parentId)) map.set(parentId, []);
+                    map.get(parentId).push(p);
                 }
-                updateInfoDisplay(); loadExpandState(); renderTree(); refreshStats();
-                return;
+            });
+            // 排序：子、女、配；子/女按排行排序
+            for (let [pid, children] of map) {
+                const sons = children.filter(c => c.upgx === '子').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                    .paihang) || 999));
+                const dau = children.filter(c => c.upgx === '女').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                    .paihang) || 999));
+                const spouses = children.filter(c => c.upgx === '配');
+                map.set(pid, [...sons, ...dau, ...spouses]);
+            }
+            childrenCache = map;
+
+            // 重建搜索索引（倒排）
+            const idx = new Map();
+            data.persons.forEach(p => {
+                const keywords = [p.ming, p.zihao].filter(Boolean);
+                keywords.forEach(kw => {
+                    if (!idx.has(kw)) idx.set(kw, new Set());
+                    idx.get(kw).add(p.meid);
+                });
+            });
+            searchIndex = idx;
+        }
+
+        // ----- 获取所有匹配的节点（含祖先和后代）-----
+        function getAllMatchPersons(keyword) {
+            if (!keyword) return new Set();
+            const trimmed = keyword.trim();
+            if (!trimmed) return new Set();
+            const result = new Set();
+
+            // 使用索引快速定位匹配的节点
+            const matchedIds = new Set();
+            // 遍历索引键，进行包含匹配
+            for (let [key, idSet] of searchIndex) {
+                if (key.includes(trimmed)) {
+                    for (let id of idSet) matchedIds.add(id);
+                }
+            }
+            // 如果没有匹配，返回空
+            if (matchedIds.size === 0) return result;
+
+            // 对于每个匹配的节点，收集其祖先和后代
+            matchedIds.forEach(id => {
+                // 祖先
+                let cur = getPerson(id);
+                while (cur) {
+                    result.add(cur.meid);
+                    cur = getPerson(cur.upid);
+                }
+                // 后代（DFS）
+                (function collect(pid) {
+                    getChildren(pid).forEach(c => {
+                        result.add(c.meid);
+                        collect(c.meid);
+                    });
+                })(id);
+            });
+            return result;
+        }
+
+        // ----- 其他工具函数 -----
+        const getSpouses = id => getChildren(id).filter(p => p.upgx === '配');
+        const findRoots = () => {
+            const ids = new Set(data.persons.map(p => p.meid));
+            return data.persons.filter(p => !p.upid || !ids.has(p.upid));
+        };
+
+        function genMeid() {
+            const ids = data.persons.map(p => parseInt(p.meid.replace('p', '')) || 0);
+            return 'p' + (Math.max(0, ...ids) + 1);
+        }
+
+        function numToChinese(n) {
+            const d = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+            const t = ['', '十', '二十', '三十', '四十', '五十', '六十', '七十', '八十', '九十'];
+            n = parseInt(n) || 0;
+            if (n < 10) return d[n];
+            if (n === 10) return '十';
+            const shi = Math.floor(n / 10),
+                ge = n % 10;
+            return ge === 0 ? t[shi] : t[shi] + d[ge];
+        }
+
+        function getNodeDepth(id) {
+            let d = 0,
+                cur = getPerson(id);
+            while (cur && cur.upid) { d++;
+                cur = getPerson(cur.upid); }
+            return d;
+        }
+
+        function hasDescendant(id, target) {
+            if (id === target) return true;
+            for (let c of getChildren(id))
+                if (hasDescendant(c.meid, target)) return true;
+            return false;
+        }
+
+        function getRankTitle(p) {
+            const gx = p.upgx,
+                rank = p.paihang?.trim() || '';
+            const parent = getPerson(p.upid);
+            const pName = parent ? parent.ming : '先祖';
+            if (gx === '子') {
+                const n = parseInt(rank) || 1;
+                if (n === 1) return pName + '长子';
+                if (n === 2) return pName + '次子';
+                return pName + numToChinese(n) + '子';
+            }
+            if (gx === '女') {
+                const n = parseInt(rank) || 1;
+                if (n === 1) return pName + '长女';
+                if (n === 2) return pName + '次女';
+                return pName + numToChinese(n) + '女';
+            }
+            if (gx === '配') return rank ? pName + rank : pName + '配偶';
+            return '';
+        }
+
+        function getRelationDesc(p) {
+            const shi = numToChinese(p.shidai);
+            return !p.upid ? '始祖｜第' + shi + '世' : '第' + shi + '世';
+        }
+
+        function getDefaultData() {
+            return {
+                version: DATA_VERSION,
+                info: { zxming: '某某房', zxdate: new Date().toLocaleDateString(), beizhu: '' },
+                persons: [{ meid: 'p1', upid: null, muid: null, ming: '始祖', zihao: '', upgx: '子', paihang: '1',
+                    shidai: 1, jiguan: '', shengri: '', mori: '', zangdi: '', lxfs: '', jianjie: '' }]
+            };
+        }
+
+        function createSnapshot() { return JSON.parse(JSON.stringify(data)); }
+
+        // ============================================================
+        //  日志系统
+        // ============================================================
+        function getLogs() {
+            try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch (_) { return []; }
+        }
+
+        function saveLogs(logs) { localStorage.setItem(LOG_KEY, JSON.stringify(logs)); }
+
+        function logAction(action, desc) {
+            const logs = getLogs();
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const timeStr =
+                `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            logs.unshift({ time: timeStr, action, description: desc });
+            if (logs.length > 500) logs.pop();
+            saveLogs(logs);
+        }
+
+        // ============================================================
+        //  数据持久化
+        // ============================================================
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            rebuildCache(); // 重建缓存和索引
+            updateDisplay();
+            // 不需要立即刷新视图，由调用者决定
+        }
+
+        // ---- 补全旧数据字段 ----
+        function normalizePersonFields(p) {
+            if (p.shidai === undefined) p.shidai = 1;
+            if (p.paihang === undefined) p.paihang = '1';
+            if (p.zihao === undefined) p.zihao = '';
+            if (p.upgx === undefined) p.upgx = '子';
+            if (typeof p.paihang === 'number') p.paihang = String(p.paihang);
+            // 确保 meid 存在
+            if (!p.meid) p.meid = 'p' + (data.persons.length + 1);
+            return p;
+        }
+
+        function loadData() {
+            loadHistory();
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed.info && parsed.persons) {
+                        data = parsed;
+                        // 补全所有人员字段
+                        data.persons.forEach(p => normalizePersonFields(p));
+                        if (!data.info.zxdate) data.info.zxdate = new Date().toLocaleDateString();
+                        if (!data.persons.some(p => p.meid === 'p1')) {
+                            data.persons.unshift({ meid: 'p1', upid: null, muid: null, ming: '始祖', zihao: '', upgx: '子',
+                                paihang: '1', shidai: 1, jiguan: '', shengri: '', mori: '', zangdi: '', lxfs: '',
+                                jianjie: '' });
+                        }
+                        rebuildCache();
+                        loadExpand();
+                        refreshView();
+                        updateDisplay();
+                        return;
+                    }
+                }
+            } catch (_) {}
+            data = getDefaultData();
+            saveData();
+            loadExpand();
+            refreshView();
+            updateDisplay();
+            logAction('初始化', '族谱工具已加载，初始数据已创建');
+        }
+
+        function updateDisplay() {
+            el.zxDisplay.textContent = '｜' + (data.info.zxming || '某某房') + '｜记录日期：' + (data.info.zxdate || '');
+        }
+
+        // ============================================================
+        //  撤销/重做
+        // ============================================================
+        function pushHistory() {
+            undoStack.push(createSnapshot());
+            if (undoStack.length > MAX_HISTORY) undoStack.shift();
+            redoStack = [];
+            saveHistory();
+            updateUndoRedo();
+        }
+
+        function saveHistory() {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify({ undoStack, redoStack }));
+        }
+
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                if (raw) { const h = JSON.parse(raw);
+                    undoStack = h.undoStack || [];
+                    redoStack = h.redoStack || []; }
+            } catch (_) { undoStack = [];
+                redoStack = []; }
+            updateUndoRedo();
+        }
+
+        function updateUndoRedo() {
+            el.btnUndo.disabled = undoStack.length === 0;
+            el.btnRedo.disabled = redoStack.length === 0;
+        }
+
+        function undo() {
+            if (!undoStack.length) return toast('暂无可撤销操作');
+            redoStack.push(createSnapshot());
+            if (redoStack.length > MAX_HISTORY) redoStack.shift();
+            const undoneData = undoStack[undoStack.length - 1];
+            const undonePersonCount = undoneData?.persons?.length || 0;
+            const currentCount = data.persons.length;
+            const diff = undonePersonCount - currentCount;
+            let desc = '撤销操作';
+            if (diff > 0) desc += '（恢复 ' + diff + ' 位族人）';
+            else if (diff < 0) desc += '（移除 ' + Math.abs(diff) + ' 位族人）';
+            else desc += '（数据回滚）';
+            data = undoStack.pop();
+            saveData(); // 会自动重建缓存
+            refreshView();
+            saveHistory();
+            updateUndoRedo();
+            logAction('撤销', desc);
+            toast('已撤销');
+        }
+
+        function redo() {
+            if (!redoStack.length) return toast('暂无可重做操作');
+            undoStack.push(createSnapshot());
+            if (undoStack.length > MAX_HISTORY) undoStack.shift();
+            const redoneData = redoStack[redoStack.length - 1];
+            const redonePersonCount = redoneData?.persons?.length || 0;
+            const currentCount = data.persons.length;
+            const diff = redonePersonCount - currentCount;
+            let desc = '重做操作';
+            if (diff > 0) desc += '（恢复 ' + diff + ' 位族人）';
+            else if (diff < 0) desc += '（移除 ' + Math.abs(diff) + ' 位族人）';
+            else desc += '（数据回滚）';
+            data = redoStack.pop();
+            saveData();
+            refreshView();
+            saveHistory();
+            updateUndoRedo();
+            logAction('重做', desc);
+            toast('已重做');
+        }
+
+        // ============================================================
+        //  展开/折叠
+        // ============================================================
+        function loadExpand() {
+            try { expandState = JSON.parse(localStorage.getItem(EXPAND_KEY)) || {}; } catch (_) { expandState = {}; }
+            data?.persons?.forEach(p => { if (expandState[p.meid] === undefined) expandState[p.meid] = getNodeDepth(p
+                    .meid) < 3; });
+        }
+
+        function saveExpand() { localStorage.setItem(EXPAND_KEY, JSON.stringify(expandState)); }
+
+        function isExpanded(id, keyword, showSet) {
+            if (expandState[id] === false) return false;
+            if (keyword && showSet && showSet.has(id)) return true;
+            return expandState[id] !== false;
+        }
+
+        function toggleExpand(id) {
+            expandState[id] = !expandState[id];
+            saveExpand();
+            refreshView();
+        }
+
+        function expandAll() {
+            data.persons.forEach(p => expandState[p.meid] = true);
+            saveExpand();
+            refreshView();
+            toast('全部分支已展开');
+        }
+
+        function collapseAll() {
+            data.persons.forEach(p => expandState[p.meid] = false);
+            saveExpand();
+            refreshView();
+            toast('全部分支已折叠');
+        }
+
+        // ============================================================
+        //  排行重算（修复：先重建缓存）
+        // ============================================================
+        function recalcAllPaihang() {
+            // 🔧 修复：确保使用最新数据
+            rebuildCache();
+
+            const parentIds = new Set(data.persons.filter(p => p.upid && p.upgx !== '配').map(p => p.upid));
+            parentIds.forEach(pid => {
+                const kids = getChildren(pid);
+                const sons = kids.filter(k => k.upgx === '子').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                    .paihang) || 999));
+                const dau = kids.filter(k => k.upgx === '女').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                    .paihang) || 999));
+                sons.forEach((s, i) => s.paihang = String(i + 1));
+                dau.forEach((d, i) => d.paihang = String(i + 1));
+            });
+            // 不在这里保存，由调用者决定
+        }
+
+        // ============================================================
+        //  搜索
+        // ============================================================
+        function onSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { refreshView(); }, 200);
+        }
+
+        function clearSearch() {
+            const listContainer = el.treeWrap;
+            const savedScrollTop = listContainer ? listContainer.scrollTop : 0;
+            el.search.value = '';
+            refreshView();
+            if (listContainer) {
+                listContainer.scrollTop = savedScrollTop;
             }
         }
-    } catch (e) {}
-    data = getDefaultData();
-    saveData(); loadExpandState(); updateInfoDisplay(); renderTree(); refreshStats();
-}
-function updateInfoDisplay() {
-    const display = document.getElementById('zxmingDisplay');
-    const name = data?.info?.zxming || '某某房';
-    const date = data?.info?.zxdate || '';
-    display.textContent = `｜${name}｜族谱记录日期：${date}`;
-}
-// 统计面板刷新
-function refreshStats() {
-    const all = data.persons;
-    document.getElementById('statTotal').textContent = all.length;
-    document.getElementById('statSon').textContent = all.filter(p=>p.upgx==='子').length;
-    document.getElementById('statDaughter').textContent = all.filter(p=>p.upgx==='女').length;
-    document.getElementById('statSpouse').textContent = all.filter(p=>p.upgx==='配').length;
-}
-function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    updateInfoDisplay();
-}
-function getExportFileName(ext) {
-    const zxming = data.info.zxming || '某某房';
-    const date = new Date().toISOString().slice(0, 10);
-    return `${zxming}_族谱备份_${date}.${ext}`;
-}
-// 数字转中文世次
-function numToChinese(n) {
-    const digit = ['零','一','二','三','四','五','六','七','八','九'];
-    const ten = ['','十','二十','三十','四十','五十','六十','七十','八十','九十'];
-    n = parseInt(n);
-    if (n < 10) return digit[n];
-    if (n === 10) return '十';
-    const shi = Math.floor(n / 10);
-    const ge = n % 10;
-    return ge === 0 ? ten[shi] : ten[shi] + digit[ge];
-}
-// 关系称谓生成
-function getRankTitle(person) {
-    const gx = person.upgx;
-    const rankStr = person.paihang?.trim() || "";
-    const parent = getPerson(person.upid);
-    const pName = parent ? parent.ming : "先祖";
-    if (gx === '子') {
-        const num = parseInt(rankStr) || 1;
-        if(num === 1) return `${pName}长子`;
-        if(num === 2) return `${pName}次子`;
-        return `${pName}${numToChinese(num)}子`;
-    } else if (gx === '女') {
-        const num = parseInt(rankStr) || 1;
-        if(num === 1) return `${pName}长女`;
-        if(num === 2) return `${pName}次女`;
-        return `${pName}${numToChinese(num)}女`;
-    } else if (gx === '配') {
-        return rankStr ? `${pName}${rankStr}` : `${pName}配偶`;
-    }
-    return '';
-}
-// 人员ID工具函数
-function genMeid() {
-    const ids = data.persons.map(p => parseInt(p.meid.replace('p','')) || 0);
-    return 'p' + (Math.max(0, ...ids) + 1);
-}
-function getPerson(meid) { return data.persons.find(p => p.meid === meid); }
-function getChildren(meid) { return data.persons.filter(p => p.upid === meid); }
-function getSpouses(meid) { return data.persons.filter(p => p.upid === meid && p.upgx === '配'); }
-function findRoots() {
-    const ids = new Set(data.persons.map(p => p.meid));
-    return data.persons.filter(p => !p.upid || !ids.has(p.upid));
-}
-function hasDescendant(meid, targetId) {
-    if (meid === targetId) return true;
-    for (let c of getChildren(meid)) if (hasDescendant(c.meid, targetId)) return true;
-    return false;
-}
-// 删除节点+递归删除后代
-function deleteNodeAndChildren(meid) {
-    getChildren(meid).forEach(c => deleteNodeAndChildren(c.meid));
-    data.persons = data.persons.filter(p => p.meid !== meid);
-    delete expandState[meid];
-    recalcAllPaihang();
-}
-function getRelationDesc(person) {
-    const shiCn = numToChinese(person.shidai);
-    return !person.upid ? `始祖｜第${shiCn}世` : `第${shiCn}世`;
-}
-// 自动重排排行
-function recalcAllPaihang() {
-    const parentIds = new Set(data.persons.filter(p=>p.upid && p.upgx !== '配').map(p=>p.upid));
-    parentIds.forEach(pid=>{
-        const kids = getChildren(pid);
-        const sons = kids.filter(k=>k.upgx==='子').sort((a,b)=>{
-            const na = parseInt(a.paihang) || 999;
-            const nb = parseInt(b.paihang) || 999;
-            return na - nb;
-        });
-        const dau = kids.filter(k=>k.upgx==='女').sort((a,b)=>{
-            const na = parseInt(a.paihang) || 999;
-            const nb = parseInt(b.paihang) || 999;
-            return na - nb;
-        });
-        sons.forEach((s,i)=>s.paihang=String(i+1));
-        dau.forEach((d,i)=>d.paihang=String(i+1));
-    });
-    saveData();
-}
-// 关键词高亮
-function highlightName(name, keyword) {
-    if(!keyword) return name;
-    const idx = name.indexOf(keyword);
-    return idx === -1 ? name : name.slice(0,idx) + `<span class="name-highlight">${keyword}</span>` + name.slice(idx+keyword.length);
-}
-// 检索匹配ID集合
-function getFullAncestorChain(person) {
-    let chain = [];
-    let curr = person;
-    while(curr && curr.upid) {
-        const p = getPerson(curr.upid);
-        if(!p) break;
-        chain.push(p.meid);
-        curr = p;
-    }
-    return chain;
-}
-function getFullDescendantChain(person) {
-    let chain = [];
-    function loop(mid) {
-        getChildren(mid).forEach(k=>{ chain.push(k.meid); loop(k.meid); });
-    }
-    loop(person.meid);
-    return chain;
-}
-function getAllMatchPersons(keyword) {
-    if(!keyword) return new Set();
-    const matchList = data.persons.filter(p => p.ming.includes(keyword) || p.zihao.includes(keyword));
-    const showIds = new Set();
-    matchList.forEach(t=>{
-        showIds.add(t.meid);
-        getFullAncestorChain(t).forEach(id=>showIds.add(id));
-        getFullDescendantChain(t).forEach(id=>showIds.add(id));
-    });
-    return showIds;
-}
-// 树形渲染
-function renderTree() {
-    const wrap = document.getElementById('treeWrap');
-    const keyword = document.getElementById('searchInput').value.trim();
-    if (data.persons.length === 0) {
-        wrap.innerHTML = '<div class="empty-tip">暂无族谱数据，请添加始祖</div>';
-        return;
-    }
-    const roots = findRoots();
-    if (roots.length === 0) {
-        wrap.innerHTML = '<div class="empty-tip">未检测到始祖根节点</div>';
-        return;
-    }
-    const showIdSet = getAllMatchPersons(keyword);
-    let html = '';
-    roots.forEach(root => html += renderNodeRecursive(root, keyword, showIdSet));
-    wrap.innerHTML = html || '<div class="empty-tip">未检索到匹配族人</div>';
-}
-function renderNodeRecursive(person, keyword, showIdSet) {
-    if(keyword && !showIdSet.has(person.meid)) return '';
-    const children = getChildren(person.meid);
-    const sons = children.filter(c=>c.upgx==='子').sort((a,b)=>{
-        const na = parseInt(a.paihang)||999, nb=parseInt(b.paihang)||999;
-        return na-nb;
-    });
-    const daughters = children.filter(c=>c.upgx==='女').sort((a,b)=>{
-        const na = parseInt(a.paihang)||999, nb=parseInt(b.paihang)||999;
-        return na-nb;
-    });
-    const spouses = children.filter(c=>c.upgx==='配');
-    const sortedAll = [...sons, ...daughters, ...spouses];
-    const gx = person.upgx || '子';
-    const descText = getRelationDesc(person);
-    const isRoot = !person.upid;
-    let rowClass = 'node-row';
-    let nameClass = 'node-name';
-    if (gx === '子') { rowClass += ' son'; nameClass += ' son-name'; }
-    else if (gx === '女') { rowClass += ' dau'; nameClass += ' dau-name'; }
-    else if (gx === '配') { rowClass += ' spouse'; nameClass += ' spouse-name'; }
-    if (isRoot) nameClass += ' root-name';
-    const showName = highlightName(person.ming, keyword);
-    const showZihao = person.zihao ? `【${highlightName(person.zihao, keyword)}】` : '';
-    const nodeExpand = isExpanded(person.meid, keyword);
-    const hasChild = sortedAll.length > 0;
-    let html = `<div class="tree-node">`;
-    html += `<div class="${rowClass}">`;
-    html += `<span class="node-tag">`;
-    html += `<span class="${nameClass}">${showName}${showZihao}</span>`;
-    html += `<span class="node-ph">${getRankTitle(person)}</span>`;
-    html += `<span class="node-desc">${descText}</span>`;
-    html += `</span>`;
-    html += `<span class="node-actions">`;
-    if(hasChild && gx !== '配') {
-        const icon = nodeExpand ? '▼' : '▶';
-        html += `<span class="toggle-indicator" onclick="toggleExpand('${person.meid}')">${icon}</span>`;
-    }
-    if (gx !== '配') html += `<button class="btn-add" onclick="openAddNode('${person.meid}')" title="添加子女/配偶">➕</button>`;
-    html += `<button class="btn-edit" onclick="openEditNode('${person.meid}')" title="编辑">✏️</button>`;
-    html += `<button class="btn-del" onclick="deleteNode('${person.meid}')" title="删除">🗑</button>`;
-    html += `</span>`;
-    html += `</div>`;
-    if (hasChild && nodeExpand) {
-        html += `<div class="children-wrap">`;
-        sortedAll.forEach(c => html += renderNodeRecursive(c, keyword, showIdSet));
-        html += `</div>`;
-    }
-    html += `</div>`;
-    return html;
-}
-// 搜索防抖
-function handleSearchInput() {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(renderTree, 200);
-}
-function clearSearch() {
-    document.getElementById('searchInput').value = '';
-    renderTree();
-}
-// 母ID下拉更新
-function updateMuidSelect(upid, currentMuid) {
-    const muidSelect = document.getElementById('fMuidSelect');
-    muidSelect.innerHTML = '<option value="">— 无 —</option>';
-    if (!upid) return;
-    const spouses = getSpouses(upid);
-    if (spouses.length === 0) return;
-    spouses.sort((a, b) => (a.paihang || 1) - (b.paihang || 1));
-    spouses.forEach(sp => {
-        const opt = document.createElement('option');
-        opt.value = sp.meid;
-        opt.textContent = `${sp.ming} ${sp.zihao?'【'+sp.zihao+'】':''} [${sp.meid}]`;
-        muidSelect.appendChild(opt);
-    });
-    if (currentMuid && muidSelect.querySelector(`option[value="${currentMuid}"]`)) {
-        muidSelect.value = currentMuid;
-    }
-}
-// 表单错误标红
-function clearFieldError(id) {
-    const el = document.getElementById(id);
-    if(el) el.classList.remove('error');
-}
-function setFieldError(id) {
-    const el = document.getElementById(id);
-    if(el) el.classList.add('error');
-}
-// 弹窗开关
-function openShareModal() { document.getElementById('shareModalMask').classList.add('active'); }
-function closeShareModal() { document.getElementById('shareModalMask').classList.remove('active'); }
-document.getElementById('shareModalMask').addEventListener('click', e => { if (e.target === document.getElementById('shareModalMask')) closeShareModal(); });
-function openInfoModal() {
-    document.getElementById('fZxming').value = data.info.zxming || '';
-    document.getElementById('fZxdate').value = data.info.zxdate || new Date().toLocaleDateString();
-    document.getElementById('fBeizhu').value = data.info.beizhu || '';
-    document.getElementById('infoModalMask').classList.add('active');
-}
-function closeInfoModal() { document.getElementById('infoModalMask').classList.remove('active'); }
-document.getElementById('infoModalMask').addEventListener('click', e => { if (e.target === document.getElementById('infoModalMask')) closeInfoModal(); });
-function openModal() { document.getElementById('modalMask').classList.add('active'); document.body.style.overflow = 'hidden'; }
-function closeModal() { document.getElementById('modalMask').classList.remove('active'); document.body.style.overflow = ''; }
-document.getElementById('modalMask').addEventListener('click', e => { if (e.target === document.getElementById('modalMask')) closeModal(); });
-function openAboutModal() { document.getElementById('aboutModalMask').classList.add('active'); }
-function closeAboutModal() { document.getElementById('aboutModalMask').classList.remove('active'); }
-document.getElementById('aboutModalMask').addEventListener('click', e=>{
-    if(e.target === document.getElementById('aboutModalMask')) closeAboutModal();
-});
-// 导出导入
-function shareToWechatJSON() {
-    closeShareModal();
-    try {
-        const json = JSON.stringify(data, null, 2);
-        const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = getExportFileName('json');
-        document.body.appendChild(a); a.click();
-        document.body.removeChild(a); URL.revokeObjectURL(url);
-        showToast('JSON备份下载成功');
-    } catch (e) { showToast('导出失败：' + e.message); }
-}
-function importJsonData(input) {
-    const file = input.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        try {
-            const parseData = JSON.parse(e.target.result);
-            if (!parseData.info || !parseData.persons) return showToast('文件格式错误');
-            if (!confirm('导入将覆盖现有全部数据，确认？')) return;
-            pushHistorySnapshot();
-            data = parseData;
-            if (!data.info.zxdate) data.info.zxdate = new Date().toLocaleDateString();
-            data.persons.forEach(p=>{
-                if(p.shidai === undefined) p.shidai = 1;
-                if(p.paihang === undefined) p.paihang = "1";
-                if(p.zihao === undefined) p.zihao = "";
-                if(typeof p.paihang === "number") p.paihang = String(p.paihang);
+
+        // ============================================================
+        //  母ID下拉
+        // ============================================================
+        function updateMuidSelect(upid, current) {
+            const sel = el.fMuidSelect;
+            sel.innerHTML = '<option value="">— 无 —</option>';
+            if (!upid) return;
+            const spouses = getSpouses(upid).sort((a, b) => (a.paihang || 1) - (b.paihang || 1));
+            spouses.forEach(sp => {
+                const opt = document.createElement('option');
+                opt.value = sp.meid;
+                opt.textContent = sp.ming + (sp.zihao ? '【' + sp.zihao + '】' : '') + ' [' + sp.meid + ']';
+                sel.appendChild(opt);
             });
-            recalcAllPaihang(); saveData(); loadExpandState(); renderTree(); refreshStats(); closeShareModal();
-            showToast('族谱导入完成，自动兼容字号字段');
-        } catch (err) { showToast('解析文件失败：' + err.message); }
-    };
-    reader.readAsText(file);
-    input.value = '';
-}
-function shareToWechatCSV() {
-    closeShareModal();
-    try {
-        const csvRows = [['ID','谱名','字号','世代','关系','父ID','母ID','排行','籍贯','生辰','逝日','葬地','电话','简介'].join(',')];
-        const roots = findRoots();
-        const sortedPersons = [];
-        function collect(p) {
-            sortedPersons.push(p);
-            const ch = getChildren(p.meid);
-            const sons = ch.filter(c=>c.upgx==='子').sort((a,b)=>{
-                const na = parseInt(a.paihang)||999, nb=parseInt(b.paihang)||999;
-                return na-nb;
-            });
-            const dau = ch.filter(c=>c.upgx==='女').sort((a,b)=>{
-                const na = parseInt(a.paihang)||999, nb=parseInt(b.paihang)||999;
-                return na-nb;
-            });
-            const sp = ch.filter(c=>c.upgx==='配');
-            [...sons, ...dau, ...sp].forEach(c=>collect(c));
+            if (current && sel.querySelector('option[value="' + current + '"]')) sel.value = current;
         }
-        roots.forEach(r => collect(r));
-        sortedPersons.forEach(p => {
-            const row = [p.meid,p.ming,p.zihao,p.shidai,p.upgx,p.upid,p.muid,p.paihang,p.jiguan,p.shengri,p.mori,p.zangdi,p.lxfs,p.jianjie]
-                .map(v=>{
-                    if(typeof v==='string'&&(v.includes(',')||v.includes('"')||v.includes('\n'))) return '"'+v.replace(/"/g,'""')+'"';
-                    return v ?? "";
+
+        // ============================================================
+        //  弹窗控制（不变）
+        // ============================================================
+        function openModal() { el.modal.classList.add('active');
+            document.body.style.overflow = 'hidden'; }
+
+        function closeModal() { el.modal.classList.remove('active');
+            document.body.style.overflow = ''; }
+        el.modal.addEventListener('click', e => { if (e.target === el.modal) closeModal(); });
+
+        function openInfo() {
+            el.fZxming.value = data.info.zxming || '';
+            el.fZxdate.value = data.info.zxdate || new Date().toLocaleDateString();
+            el.fBeizhu.value = data.info.beizhu || '';
+            el.infoModal.classList.add('active');
+        }
+
+        function closeInfo() { el.infoModal.classList.remove('active'); }
+        el.infoModal.addEventListener('click', e => { if (e.target === el.infoModal) closeInfo(); });
+
+        function openShare() { el.shareModal.classList.add('active'); }
+
+        function closeShare() { el.shareModal.classList.remove('active'); }
+        el.shareModal.addEventListener('click', e => { if (e.target === el.shareModal) closeShare(); });
+
+        function openStats() { renderStats();
+            el.statsModal.classList.add('active'); }
+
+        function closeStats() { el.statsModal.classList.remove('active'); }
+        el.statsModal.addEventListener('click', e => { if (e.target === el.statsModal) closeStats(); });
+
+        function openAbout() { el.aboutModal.classList.add('active'); }
+
+        function closeAbout() { el.aboutModal.classList.remove('active'); }
+        el.aboutModal.addEventListener('click', e => { if (e.target === el.aboutModal) closeAbout(); });
+
+        function openLog() { renderLogs();
+            el.logModal.classList.add('active'); }
+
+        function closeLog() { el.logModal.classList.remove('active'); }
+        el.logModal.addEventListener('click', e => { if (e.target === el.logModal) closeLog(); });
+
+        el.fUpgx.addEventListener('change', function() {
+            const upid = el.fUpid.value.trim();
+            if (upid) { const parent = getPerson(upid); if (parent) el.fShidai.value = this.value === '配' ? parent
+                    .shidai : parent.shidai + 1; }
+            el.fPaihang.placeholder = this.value === '配' ? '配偶' : '填写排行数字';
+        });
+
+        // ============================================================
+        //  统计仪表板（不变）
+        // ============================================================
+        function renderStats() {
+            const container = el.statsContent;
+            if (!data?.persons?.length) {
+                container.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">暂无族人数据</p>';
+                return;
+            }
+            const all = data.persons;
+            const total = all.length;
+            const sons = all.filter(p => p.upgx === '子');
+            const daughters = all.filter(p => p.upgx === '女');
+            const spouses = all.filter(p => p.upgx === '配');
+            const genMap = {};
+            all.forEach(p => { const g = p.shidai || 1;
+                genMap[g] = (genMap[g] || 0) + 1; });
+            const genKeys = Object.keys(genMap).sort((a, b) => parseInt(a) - parseInt(b));
+            const parentIds = new Set(all.filter(p => p.upid).map(p => p.upid));
+            let totalChildren = 0;
+            parentIds.forEach(pid => { totalChildren += getChildren(pid).filter(c => c.upgx !== '配').length; });
+            const avgChildren = parentIds.size > 0 ? (totalChildren / parentIds.size).toFixed(1) : '0';
+            let maxDepth = 0;
+            all.forEach(p => { const d = getNodeDepth(p.meid); if (d > maxDepth) maxDepth = d; });
+
+            let html = `<div class="stats-grid">
+                        <div class="stat-card"><div class="num">${total}</div><div class="label">总人数</div></div>
+                        <div class="stat-card"><div class="num">${sons.length}</div><div class="label">男嗣（子）</div></div>
+                        <div class="stat-card"><div class="num">${daughters.length}</div><div class="label">女儿</div></div>
+                        <div class="stat-card"><div class="num">${spouses.length}</div><div class="label">配偶</div></div>
+                        <div class="stat-card"><div class="num">${Object.keys(genMap).length}</div><div class="label">总世代数</div></div>
+                        <div class="stat-card"><div class="num">${maxDepth + 1}</div><div class="label">最大深度（层）</div></div>
+                        <div class="stat-card"><div class="num">${avgChildren}</div><div class="label">平均子女数（每户）</div></div>
+                        <div class="stat-card"><div class="num">${parentIds.size}</div><div class="label">有后代的户数</div></div>
+                    </div>
+                    <h3 style="margin-top:16px;font-size:16px;">📋 各世代人数分布</h3>
+                    <table class="stats-table"><thead><tr><th>世代</th>`;
+            genKeys.forEach(g => html += `<th>第${numToChinese(parseInt(g))}世</th>`);
+            html += `</tr></thead><tbody><tr><td><strong>人数</strong></td>`;
+            genKeys.forEach(g => html += `<td>${genMap[g]}</td>`);
+            html += `</tr></tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        // ============================================================
+        //  日志渲染（不变）
+        // ============================================================
+        function renderLogs() {
+            const logs = getLogs();
+            if (!logs.length) { el.logList.innerHTML = '<div class="log-empty">暂无操作记录</div>'; return; }
+            el.logList.innerHTML = logs.map(log =>
+                `<div class="log-item"><span class="log-time">${log.time}</span><span class="log-action">${log.action}</span><span class="log-desc">${log.description}</span></div>`
+            ).join('');
+        }
+
+        function clearLogs() {
+            if (!confirm('确定清空所有事件日志吗？')) return;
+            saveLogs([]);
+            renderLogs();
+            toast('事件日志已清空');
+            logAction('清空日志', '手动清空了所有事件日志');
+        }
+
+        // ============================================================
+        //  新增/编辑节点
+        // ============================================================
+        function openAddNode(upid) {
+            el.modalTitle.textContent = '➕ 添加下级族人';
+            el.editMeid.value = '';
+            el.fMing.value = '';
+            el.fZihao.value = '';
+            el.fUpgx.value = '子';
+            el.fUpid.value = upid || '';
+            el.fMuidSelect.value = '';
+            el.fPaihang.value = '';
+            el.fShidai.value = upid ? (getPerson(upid)?.shidai || 1) + 1 : 1;
+            el.fJiguan.value = '';
+            el.fShengri.value = '';
+            el.fMori.value = '';
+            el.fZangdi.value = '';
+            el.fLxfs.value = '';
+            el.fJianjie.value = '';
+            el.fPaihang.placeholder = '填写排行数字';
+            updateMuidSelect(upid, null);
+            clearError('fMing');
+            openModal();
+        }
+
+        function openEditNode(id) {
+            const p = getPerson(id);
+            if (!p) return toast('未查询到该族人');
+            el.modalTitle.innerHTML = '✏️ 修改族人信息 <span style="color:#8b7a6a;font-weight:400;font-size:16px;">- ' + p.ming +
+                '</span>';
+            el.editMeid.value = id;
+            el.fMing.value = p.ming || '';
+            el.fZihao.value = p.zihao || '';
+            el.fUpgx.value = p.upgx || '子';
+            el.fUpid.value = p.upid || '';
+            el.fMuidSelect.value = p.muid || '';
+            el.fPaihang.value = p.paihang || '';
+            el.fShidai.value = p.shidai || 1;
+            el.fPaihang.placeholder = p.upgx === '配' ? '配偶' : '填写排行数字';
+            el.fJiguan.value = p.jiguan || '';
+            el.fShengri.value = p.shengri || '';
+            el.fMori.value = p.mori || '';
+            el.fZangdi.value = p.zangdi || '';
+            el.fLxfs.value = p.lxfs || '';
+            el.fJianjie.value = p.jianjie || '';
+            updateMuidSelect(p.upid, p.muid);
+            clearError('fMing');
+            closeGraphMenu();
+            openModal();
+        }
+
+        function setError(id) { const el2 = document.getElementById(id); if (el2) el2.classList.add('error'); }
+
+        function clearError(id) { const el2 = document.getElementById(id); if (el2) el2.classList.remove('error'); }
+
+        function isNameDuplicate(name, exclude) {
+            return data.persons.some(p => p.ming === name && p.meid !== exclude);
+        }
+
+        function saveNode() {
+            const editId = el.editMeid.value;
+            const ming = el.fMing.value.trim();
+            const zihao = el.fZihao.value.trim();
+            if (!ming) { setError('fMing'); return toast('谱名为必填项'); }
+            clearError('fMing');
+            const upgx = el.fUpgx.value;
+            if (!['子', '女', '配'].includes(upgx)) return toast('请选择合法关系');
+            let upid = el.fUpid.value.trim() || null;
+            const muid = el.fMuidSelect.value.trim() || null;
+            const paihang = el.fPaihang.value.trim() || '配偶';
+            let shidai = parseInt(el.fShidai.value) || 1;
+            const jiguan = el.fJiguan.value.trim();
+            const shengri = el.fShengri.value.trim();
+            const mori = el.fMori.value.trim();
+            const zangdi = el.fZangdi.value.trim();
+            const lxfs = el.fLxfs.value.trim();
+            const jianjie = el.fJianjie.value.trim();
+
+            if (!upid) shidai = 1;
+            if (upid && !getPerson(upid)) { toast('父ID不存在，已清空');
+                upid = null; }
+            if (muid && !getPerson(muid)) toast('所选母ID无效，已清空');
+            if (isNameDuplicate(ming, editId) && !confirm('谱名【' + ming + '】已存在，确认保存？')) return;
+
+            if (editId) {
+                const p = getPerson(editId);
+                if (!p) return toast('该族人不存在');
+                if (upid === editId) return toast('禁止自身作为父辈');
+                if (upid && hasDescendant(editId, upid)) return toast('不可将后代设为长辈');
+                pushHistory();
+                const oldMing = p.ming;
+                Object.assign(p, { ming, zihao, upgx, upid, muid, paihang, shidai, jiguan, shengri, mori, zangdi, lxfs,
+                    jianjie });
+                recalcAllPaihang();
+                saveData();
+                refreshView();
+                const logDesc = oldMing !== ming ? '修改谱名：' + oldMing + ' → ' + ming : '编辑族人：' + ming;
+                logAction('编辑', logDesc + (zihao ? '【' + zihao + '】' : ''));
+                toast('信息修改保存完成');
+                closeModal();
+            } else {
+                if (upgx === '配' && !upid) return toast('配偶必须填写丈夫ID');
+                pushHistory();
+                const newId = genMeid();
+                data.persons.push({ meid: newId, upid, muid, ming, zihao, upgx, paihang, shidai, jiguan, shengri, mori,
+                    zangdi, lxfs, jianjie });
+                recalcAllPaihang();
+                saveData();
+                refreshView();
+                logAction('添加', '添加族人：' + ming + (zihao ? '【' + zihao + '】' : '') + '，ID：' + newId);
+                toast('新增族人：' + ming + (zihao ? '【' + zihao + '】' : ''));
+                closeModal();
+            }
+        }
+
+        // ============================================================
+        //  删除节点
+        // ============================================================
+        function deleteNodeAndChildren(id) {
+            getChildren(id).forEach(c => deleteNodeAndChildren(c.meid));
+            data.persons = data.persons.filter(p => p.meid !== id);
+            delete expandState[id];
+            recalcAllPaihang();
+        }
+
+        function deleteNode(id) {
+            const p = getPerson(id);
+            if (!p) return;
+            const children = getChildren(id);
+            const childCount = children.length;
+            if (!confirm('确定删除【' + p.ming + '】' + (childCount > 0 ? '及其' + childCount + '位后代' : '') +
+                    '？删除无法恢复！')) return;
+            pushHistory();
+            deleteNodeAndChildren(id);
+            saveData();
+            refreshView();
+            logAction('删除', '删除族人：' + p.ming + (p.zihao ? '【' + p.zihao + '】' : '') + (childCount > 0 ? ' 及其 ' +
+                childCount + ' 位后代' : ''));
+            toast('已删除，排行自动更新');
+            closeGraphMenu();
+        }
+
+        // ============================================================
+        //  支系信息保存
+        // ============================================================
+        function saveInfo() {
+            pushHistory();
+            const oldName = data.info.zxming;
+            const oldDate = data.info.zxdate;
+            const newName = el.fZxming.value.trim() || '某某房';
+            const newDate = el.fZxdate.value.trim() || new Date().toLocaleDateString();
+            const newBeizhu = el.fBeizhu.value.trim();
+
+            let desc = '';
+            if (oldName !== newName) desc += '支系名称：' + oldName + ' → ' + newName + '；';
+            if (oldDate !== newDate) desc += '日期：' + oldDate + ' → ' + newDate + '；';
+            if (data.info.beizhu !== newBeizhu) desc += '备注已更新；';
+            if (!desc) desc = '支系信息无实质变更';
+
+            data.info.zxming = newName;
+            data.info.zxdate = newDate;
+            data.info.beizhu = newBeizhu;
+            saveData();
+            refreshView();
+            logAction('世系信息', desc);
+            toast('支系信息保存成功');
+            closeInfo();
+        }
+
+        // ============================================================
+        //  重置
+        // ============================================================
+        function resetAll() {
+            if (!confirm('重置将清空全部族谱记录！')) return;
+            if (!confirm('确认彻底清空，仅保留空白始祖？')) return;
+            pushHistory();
+            const oldCount = data.persons.length;
+            data = getDefaultData();
+            saveData();
+            destroyChart();
+            refreshView();
+            logAction('重置', '重置族谱为初始状态（原有 ' + oldCount + ' 位族人已清空，仅保留始祖）');
+            toast('族谱已重置');
+        }
+
+        // ============================================================
+        //  导出/导入
+        // ============================================================
+        function getExportFileName(ext) {
+            const name = data.info.zxming || '某某房';
+            const date = new Date().toISOString().slice(0, 10);
+            return name + '_族谱备份_' + date + '.' + ext;
+        }
+
+        function downloadBlob(content, ext, mime) {
+            const blob = new Blob([content], { type: mime + ';charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = getExportFileName(ext);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+        }
+
+        function exportJSON() {
+            closeShare();
+            try {
+                const count = data.persons.length;
+                downloadBlob(JSON.stringify(data, null, 2), 'json', 'application/json');
+                logAction('导出', '导出 JSON 备份，共 ' + count + ' 位族人');
+                toast('JSON 备份下载成功');
+            } catch (e) { toast('导出失败：' + e.message); }
+        }
+
+        // 🔧 修复：遍历所有根节点，并增加空检查
+        function exportCSV() {
+            closeShare();
+            try {
+                const roots = findRoots();
+                if (!roots.length) return toast('暂无族谱数据');
+
+                const rows = [
+                    ['ID', '谱名', '字号', '世代', '关系', '父ID', '母ID', '排行', '籍贯', '生辰', '逝日', '葬地', '电话', '简介']
+                    .join(',')
+                ];
+                const sorted = [];
+
+                // 遍历所有根节点
+                roots.forEach(root => {
+                    (function collect(p) {
+                        sorted.push(p);
+                        const ch = getChildren(p.meid);
+                        const sons = ch.filter(c => c.upgx === '子').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                            .paihang) || 999));
+                        const dau = ch.filter(c => c.upgx === '女').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                            .paihang) || 999));
+                        [...sons, ...dau, ...ch.filter(c => c.upgx === '配')].forEach(c => collect(c));
+                    })(root);
                 });
-            csvRows.push(row.join(','));
+
+                sorted.forEach(p => {
+                    const row = [p.meid, p.ming, p.zihao, p.shidai, p.upgx, p.upid, p.muid, p.paihang, p.jiguan, p
+                        .shengri, p.mori, p.zangdi, p.lxfs, p.jianjie
+                    ].map(v => {
+                        if (typeof v === 'string' && (v.includes(',') || v.includes('"') || v.includes('\n')))
+                            return '"' + v.replace(/"/g, '""') + '"';
+                        return v ?? '';
+                    });
+                    rows.push(row.join(','));
+                });
+                downloadBlob('\uFEFF' + rows.join('\n'), 'csv', 'text/csv');
+                logAction('导出', '导出 CSV 表格，共 ' + sorted.length + ' 位族人');
+                toast('CSV 清单导出完成');
+            } catch (e) { toast('CSV 导出失败：' + e.message); }
+        }
+
+        function exportTXT() {
+            closeShare();
+            const roots = findRoots();
+            if (!roots.length) return toast('暂无族谱数据');
+            const markMap = { '子': '○', '女': '★', '配': '◎' };
+            let txt = '=============================================\n';
+            txt += '【' + data.info.zxming + '】完整世系族谱\n';
+            txt += '记录日期：' + data.info.zxdate + '\n';
+            txt += '导出时间：' + new Date().toLocaleString() + '\n';
+            txt += '源流备注：' + (data.info.beizhu || '无') + '\n';
+            txt += '符号：○男嗣  ★女儿  ◎配偶\n';
+            txt += '=============================================\n\n';
+
+            let totalCount = 0;
+
+            function buildLine(p, prefix, isLast) {
+                totalCount++;
+                const children = getChildren(p.meid);
+                const sons = children.filter(c => c.upgx === '子').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                    .paihang) || 999));
+                const dau = children.filter(c => c.upgx === '女').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                    .paihang) || 999));
+                const sp = children.filter(c => c.upgx === '配');
+                const childList = [...sons, ...dau, ...sp];
+                const mark = markMap[p.upgx] || '○';
+                const shiCn = numToChinese(p.shidai);
+                const rank = getRankTitle(p);
+                const zihaoTxt = p.zihao ? '【' + p.zihao + '】' : '';
+                let line = prefix + (isLast ? '┗' : '┣') + mark + p.ming + zihaoTxt + '【第' + shiCn + '世，' + rank + '】';
+                const info = [];
+                if (p.jiguan) info.push('籍贯:' + p.jiguan);
+                if (p.shengri) info.push('生辰:' + p.shengri);
+                if (p.mori) info.push('逝世:' + p.mori);
+                if (p.zangdi) info.push('葬地:' + p.zangdi);
+                if (p.lxfs) info.push('联系:' + p.lxfs);
+                if (p.jianjie) info.push('简介:' + p.jianjie);
+                if (info.length) line += ' ｜' + info.join('｜') + '｜';
+                txt += line + '\n';
+                const newPrefix = prefix + (isLast ? '    ' : '┃    ');
+                childList.forEach((c, i) => buildLine(c, newPrefix, i === childList.length - 1));
+            }
+
+            roots.forEach(root => {
+                const mark = markMap[root.upgx] || '○';
+                const shi = numToChinese(root.shidai);
+                const rank = getRankTitle(root);
+                const zihao = root.zihao ? '【' + root.zihao + '】' : '';
+                let line = mark + root.ming + zihao + '【第' + shi + '世，始祖，' + rank + '】';
+                const info = [];
+                if (root.jiguan) info.push('籍贯:' + root.jiguan);
+                if (root.shengri) info.push('生辰:' + root.shengri);
+                if (root.mori) info.push('逝世:' + root.mori);
+                if (root.zangdi) info.push('葬地:' + root.zangdi);
+                if (root.lxfs) info.push('联系:' + root.lxfs);
+                if (root.jianjie) info.push('简介:' + root.jianjie);
+                if (info.length) line += ' ｜' + info.join('｜') + '｜';
+                txt += line + '\n';
+                const ch = [...getChildren(root.meid).filter(c => c.upgx === '子').sort((a, b) => (parseInt(a.paihang) ||
+                        999) - (parseInt(b.paihang) || 999)),
+                    ...getChildren(root.meid).filter(c => c.upgx === '女').sort((a, b) => (parseInt(a.paihang) ||
+                        999) - (parseInt(b.paihang) || 999)),
+                    ...getChildren(root.meid).filter(c => c.upgx === '配')
+                ];
+                ch.forEach((c, i) => buildLine(c, '', i === ch.length - 1));
+                txt += '\n';
+            });
+
+            try {
+                downloadBlob('\uFEFF' + txt, 'txt', 'text/plain');
+                logAction('导出', '导出 TXT 世系文本，共 ' + totalCount + ' 位族人');
+                toast('TXT 世系导出完成');
+            } catch (e) { toast('TXT 导出失败：' + e.message); }
+        }
+
+        // 🔧 修复：导入后重建缓存并重算排行
+        function importJSON(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed.info || !parsed.persons) return toast('文件格式错误');
+                    if (!confirm('导入将覆盖现有全部数据，确认？')) return;
+                    const oldCount = data.persons.length;
+                    pushHistory();
+                    data = parsed;
+                    if (!data.info.zxdate) data.info.zxdate = new Date().toLocaleDateString();
+                    // 补全字段
+                    data.persons.forEach(p => normalizePersonFields(p));
+                    // 重建缓存并重算排行
+                    rebuildCache();
+                    recalcAllPaihang();
+                    saveData();
+                    loadExpand();
+                    destroyChart();
+                    refreshView();
+                    closeShare();
+                    const newCount = data.persons.length;
+                    logAction('导入', '从 JSON 文件导入族谱，原 ' + oldCount + ' 位 → 新 ' + newCount + ' 位，文件：' + file.name);
+                    toast('族谱导入完成，共 ' + newCount + ' 位族人');
+                } catch (err) { toast('解析文件失败：' + err.message); }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        // ============================================================
+        //  视图切换
+        // ============================================================
+        function switchView(view) {
+            if (view === currentView) return;
+            if (view === 'list') {
+                destroyChart();
+            }
+            currentView = view;
+            el.viewList.classList.toggle('active', view === 'list');
+            el.viewGraph.classList.toggle('active', view === 'graph');
+            el.listView.classList.toggle('active', view === 'list');
+            el.graphView.classList.toggle('active', view === 'graph');
+            if (view === 'graph') {
+                renderGraph();
+                window.addEventListener('resize', onResize);
+            } else {
+                renderList();
+                window.removeEventListener('resize', onResize);
+            }
+            closeGraphMenu();
+        }
+
+        function onResize() { if (chart) chart.resize(); }
+
+        function destroyChart() {
+            if (chart) {
+                chart.off('click');
+                chart.off('dblclick');
+                chart.off('mouseover');
+                chart.off('mouseout');
+                chart.dispose();
+                chart = null;
+            }
+        }
+
+        // ============================================================
+        //  列表视图
+        // ============================================================
+        function renderList() {
+            const wrap = el.treeWrap;
+            const keyword = el.search.value.trim();
+            if (!data.persons.length) { wrap.innerHTML = '<div class="empty-tip">暂无族谱数据，请添加始祖</div>'; return; }
+            const roots = findRoots();
+            if (!roots.length) { wrap.innerHTML = '<div class="empty-tip">未检测到始祖根节点</div>'; return; }
+            const showSet = getAllMatchPersons(keyword);
+            let html = roots.map(r => renderNode(r, keyword, showSet, 0)).join('');
+            wrap.innerHTML = html || '<div class="empty-tip">未检索到匹配族人</div>';
+        }
+
+        function renderNode(person, keyword, showSet, depth) {
+            if (keyword && !showSet.has(person.meid)) return '';
+            const children = getChildren(person.meid);
+            const sons = children.filter(c => c.upgx === '子').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                .paihang) || 999));
+            const dau = children.filter(c => c.upgx === '女').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                .paihang) || 999));
+            const spouses = children.filter(c => c.upgx === '配');
+            const sorted = [...sons, ...dau, ...spouses];
+            const gx = person.upgx || '子';
+            const isRoot = !person.upid;
+            let rowClass = 'node-row';
+            let nameClass = 'node-name';
+            if (gx === '子') { rowClass += ' son';
+                nameClass += ' son-name'; } else if (gx === '女') { rowClass += ' dau';
+                nameClass += ' dau-name'; } else if (gx === '配') { rowClass += ' spouse';
+                nameClass += ' spouse-name'; }
+            if (isRoot) nameClass += ' root-name';
+
+            const showName = highlightName(person.ming, keyword);
+            const showZihao = person.zihao ? '【' + highlightName(person.zihao, keyword) + '】' : '';
+            const expanded = isExpanded(person.meid, keyword, showSet);
+            const hasChild = sorted.length > 0;
+
+            let html = '<div class="tree-node">';
+            html += '<div class="' + rowClass + '">';
+            html += '<span class="node-tag">';
+            html += '<span class="' + nameClass + '">' + showName + showZihao + '</span>';
+            html += '<span class="node-ph">' + getRankTitle(person) + '</span>';
+            html += '<span class="node-desc">' + getRelationDesc(person) + '</span>';
+            html += '</span>';
+            html += '<span class="node-actions">';
+            if (hasChild && gx !== '配') {
+                html += '<span class="toggle-indicator" onclick="toggleExpand(\'' + person.meid +
+                    '\')" title="展开/折叠">' + (expanded ? '▼' : '▶') + '</span>';
+            }
+            if (gx !== '配') {
+                html += '<button class="btn-add" onclick="openAddNode(\'' + person.meid +
+                    '\')" title="添加子女/配偶">➕</button>';
+            }
+            html += '<button class="btn-edit" onclick="openEditNode(\'' + person.meid + '\')" title="编辑">✏️</button>';
+            html += '<button class="btn-del" onclick="deleteNode(\'' + person.meid + '\')" title="删除">🗑</button>';
+            html += '</span></div>';
+
+            if (hasChild && expanded) {
+                html += '<div class="children-wrap">' + sorted.map(c => renderNode(c, keyword, showSet, depth + 1))
+                    .join('') + '</div>';
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function highlightName(name, keyword) {
+            if (!keyword) return name;
+            const regex = new RegExp(keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+            return name.replace(regex, match => `<span class="name-highlight">${match}</span>`);
+        }
+
+        // ============================================================
+        //  图形视图
+        // ============================================================
+        function buildTreeData(keyword) {
+            const roots = findRoots();
+            if (!roots.length) return null;
+            const showSet = keyword ? getAllMatchPersons(keyword) : null;
+            return buildNode(roots[0], keyword, showSet);
+        }
+
+        function buildNode(person, keyword, showSet) {
+            const children = getChildren(person.meid);
+            const sons = children.filter(c => c.upgx === '子').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                .paihang) || 999));
+            const dau = children.filter(c => c.upgx === '女').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
+                .paihang) || 999));
+            const sp = children.filter(c => c.upgx === '配');
+            const sorted = [...sons, ...dau, ...sp];
+
+            const gx = person.upgx || '子';
+            let color = '#6a9aba',
+                border = '#4a7a9a';
+            if (gx === '子') { color = '#6a9aba';
+                border = '#4a7a9a'; } else if (gx === '女') { color = '#d47a8a';
+                border = '#b05a6a'; } else if (gx === '配') { color = '#c8a07a';
+                border = '#a8885a'; }
+            if (!person.upid) { color = '#6a5a4a';
+                border = '#4a3a2a'; }
+
+            const kw = (keyword || '').trim();
+            const collapsed = !isExpanded(person.meid, kw, showSet);
+            const highlight = kw && showSet && showSet.has(person.meid);
+            const isDirect = kw ? (person.ming.includes(kw) || person.zihao.includes(kw)) : false;
+
+            let itemStyle = { color, borderColor: border, borderWidth: 2, shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.12)' };
+            let labelStyle = { fontSize: 16.5, fontWeight: 'bold', color: '#1a1a1a', textShadow: '0 1px 3px rgba(255,255,255,0.5)' };
+
+            if (highlight) {
+                itemStyle = { color: '#f5d742', borderColor: '#d4a820', borderWidth: 3, shadowBlur: 25,
+                    shadowColor: 'rgba(212,168,32,0.7)', opacity: 1 };
+                labelStyle = { fontSize: 18, fontWeight: 'bold', color: '#5a3a10',
+                    textShadow: '0 0 20px rgba(245,215,66,0.6), 0 1px 2px rgba(255,255,255,0.8)' };
+            } else if (kw) {
+                itemStyle = { color, borderColor: border, borderWidth: 2, shadowBlur: 4,
+                    shadowColor: 'rgba(0,0,0,0.08)', opacity: 0.35 };
+                labelStyle = { fontSize: 14, fontWeight: 'normal', color: 'rgba(0,0,0,0.5)',
+                    textShadow: '0 1px 2px rgba(255,255,255,0.3)' };
+            }
+
+            let label = person.ming;
+            if (isDirect && kw) label = '🔍 ' + label;
+
+            return {
+                name: label,
+                meid: person.meid,
+                itemStyle,
+                label: labelStyle,
+                collapsed,
+                children: sorted.map(c => buildNode(c, keyword, showSet)).filter(Boolean),
+                isMatch: isDirect,
+                inBranch: highlight
+            };
+        }
+
+        function renderGraph() {
+            const container = el.chart;
+            const keyword = el.search.value.trim();
+            const treeData = buildTreeData(keyword);
+            const infoDisplay = document.getElementById('nodeInfoDisplay');
+
+            if (!treeData || !treeData.children?.length) {
+                if (chart) {
+                    chart.off('click');
+                    chart.off('dblclick');
+                    chart.off('mouseover');
+                    chart.off('mouseout');
+                    chart.dispose();
+                    chart = null;
+                }
+                container.innerHTML =
+                    '<div style="color:#6a5a4a;text-align:center;padding:40px;font-size:16px;">📜 暂无族谱数据，请添加始祖</div>';
+                if (infoDisplay) infoDisplay.innerHTML = '📜 暂无数据';
+                return;
+            }
+
+            const seriesData = [treeData];
+
+            if (chart) {
+                chart.setOption({
+                    series: [{
+                        id: 'tree',
+                        data: seriesData
+                    }]
+                }, { notMerge: false });
+                chart.resize();
+                bindChartEvents(chart);
+                return;
+            }
+
+            const option = {
+                backgroundColor: '#e8dccc',
+                series: [{
+                    id: 'tree',
+                    type: 'tree',
+                    layout: 'orthogonal',
+                    orient: 'vertical',
+                    roam: true,
+                    nodeScale: 1,
+                    edgeShape: 'curve',
+                    edgeForkPosition: '50%',
+                    expandAndCollapse: false,
+                    lineStyle: { color: '#2a2a2a', width: 2.5, curveness: 0.5, shadowBlur: 6,
+                        shadowColor: 'rgba(0,0,0,0.08)' },
+                    label: { position: 'inside', verticalAlign: 'middle', align: 'center', fontSize: 16,
+                        fontWeight: 'bold', color: '#1a1a1a', textShadow: '0 1px 3px rgba(255,255,255,0.5)' },
+                    leaves: { label: { position: 'inside', verticalAlign: 'middle', align: 'center', fontSize: 15,
+                            fontWeight: 'bold', color: '#1a1a1a',
+                            textShadow: '0 1px 3px rgba(255,255,255,0.5)' } },
+                    animationDuration: 88,
+                    animationDurationUpdate: 88,
+                    animationEasing: 'cubicOut',
+                    data: seriesData,
+                    top: '5%',
+                    bottom: '5%',
+                    left: '5%',
+                    right: '5%',
+                    symbolSize: [40, 26],
+                    symbol: 'roundRect',
+                    itemStyle: { borderWidth: 2, borderColor: '#5a4a3a', shadowBlur: 8,
+                        shadowColor: 'rgba(0,0,0,0.08)' }
+                }]
+            };
+
+            chart = echarts.init(container);
+            chart.setOption(option);
+            bindChartEvents(chart);
+            setTimeout(() => { if (chart) chart.resize(); }, 50);
+        }
+
+        // ============================================================
+        //  图表事件绑定
+        // ============================================================
+        function bindChartEvents(chart) {
+            const infoDisplay = document.getElementById('nodeInfoDisplay');
+
+            chart.off('dblclick');
+            chart.off('click');
+            chart.off('mouseover');
+            chart.off('mouseout');
+
+            chart.on('dblclick', function(params) {
+                if (!params.data?.meid) return;
+                const id = params.data.meid;
+                if (!getChildren(id).length) return toast(getPerson(id).ming + ' 无子嗣分支');
+                toggleExpand(id);
+            });
+
+            chart.on('click', function(params) {
+                const ev = params.event?.event;
+                if (ev && ev.detail === 2) return;
+                if (!params.data?.meid) return;
+                const id = params.data.meid;
+                const p = getPerson(id);
+                if (!p) return;
+                let cx = 0,
+                    cy = 0;
+                if (ev) {
+                    if (ev.changedTouches?.length) { cx = ev.changedTouches[0].clientX;
+                        cy = ev.changedTouches[0].clientY; } else if (ev.clientX !== undefined) { cx = ev.clientX;
+                        cy = ev.clientY; }
+                }
+                if (!cx && !cy) {
+                    const e = params.event;
+                    if (e && e.event) {
+                        const ee = e.event;
+                        if (ee.changedTouches?.length) { cx = ee.changedTouches[0].clientX;
+                            cy = ee.changedTouches[0].clientY; } else if (ee.clientX !== undefined) { cx = ee.clientX;
+                            cy = ee.clientY; }
+                    }
+                }
+                gMeid = id;
+                gTarget = p;
+                showGraphMenu(cx || window.innerWidth / 2, cy || window.innerHeight / 2, p);
+            });
+
+            chart.on('mouseover', function(params) {
+                if (!params.data?.meid) {
+                    if (infoDisplay) infoDisplay.innerHTML = '🖱 悬停节点查看详情';
+                    return;
+                }
+                const p = getPerson(params.data.meid);
+                if (!p) {
+                    if (infoDisplay) infoDisplay.innerHTML = '🖱 悬停节点查看详情';
+                    return;
+                }
+                let html = `<span class="highlight-name">${p.ming}</span>`;
+                if (p.zihao) html += ` 【${p.zihao}】`;
+                html += `<br/><span class="info-label">🏛️ 世系：</span>${getRelationDesc(p)}`;
+                html += `&nbsp;&nbsp;<span class="info-label">🏷️ 排行：</span>${getRankTitle(p)}`;
+                if (p.jiguan) html += `<br/><span class="info-label">🏠 籍贯：</span>${p.jiguan}`;
+                if (p.shengri) html += `<br/><span class="info-label">🌙 生辰：</span>${p.shengri}`;
+                if (p.mori) html += `<br/><span class="info-label">📅 逝世：</span>${p.mori}`;
+                if (p.jianjie) html += `<br/><span class="info-label">✍️ 备注：</span>${p.jianjie}`;
+                if (infoDisplay) infoDisplay.innerHTML = html;
+            });
+
+            chart.on('mouseout', function(params) {
+                if (infoDisplay) infoDisplay.innerHTML = '🖱 悬停节点查看详情';
+            });
+        }
+
+        // ============================================================
+        //  图形菜单
+        // ============================================================
+        function showGraphMenu(x, y, person) {
+            const menu = el.gMenu;
+            el.gMenuTitle.textContent = '操作';
+            el.gMenuAdd.style.display = person?.upgx === '配' ? 'none' : 'block';
+            const children = person ? getChildren(person.meid) : [];
+            if (!children.length) {
+                el.gMenuToggle.style.opacity = '0.5';
+                el.gMenuToggle.style.pointerEvents = 'none';
+                el.gMenuToggle.innerHTML = '<span class="mi-icon">⚪</span> 无子嗣';
+            } else {
+                el.gMenuToggle.style.opacity = '1';
+                el.gMenuToggle.style.pointerEvents = 'auto';
+                const exp = expandState[person.meid] !== false;
+                el.gMenuToggle.innerHTML = '<span class="mi-icon">' + (exp ? '▼' : '▶') + '</span> 展开 / 折叠';
+            }
+            let left = x + 20,
+                top = y;
+            const w = 200,
+                h = 220;
+            if (left + w > window.innerWidth) left = x - w - 20;
+            if (top + h > window.innerHeight) top = window.innerHeight - h - 10;
+            if (top < 10) top = 10;
+            if (left < 10) left = 10;
+            menu.style.left = left + 'px';
+            menu.style.top = top + 'px';
+            menu.style.display = 'block';
+            gMeid = person ? person.meid : null;
+            gTarget = person;
+            setTimeout(() => document.addEventListener('click', onGraphMenuOutside), 10);
+        }
+
+        function onGraphMenuOutside(e) {
+            if (el.gMenu && !el.gMenu.contains(e.target)) closeGraphMenu();
+        }
+
+        function closeGraphMenu() {
+            el.gMenu.style.display = 'none';
+            gMeid = null;
+            gTarget = null;
+            document.removeEventListener('click', onGraphMenuOutside);
+        }
+
+        function gAdd() { const id = gMeid; if (!id) return;
+            closeGraphMenu();
+            openAddNode(id); }
+
+        function gToggle() {
+            const id = gMeid;
+            if (!id) return;
+            const p = getPerson(id);
+            if (!p) return;
+            if (!getChildren(id).length) return toast(p.ming + ' 无子嗣分支');
+            closeGraphMenu();
+            toggleExpand(id);
+        }
+
+        function gEdit() { const id = gMeid; if (!id) return;
+            closeGraphMenu();
+            openEditNode(id); }
+
+        function gDelete() { const id = gMeid; if (!id) return;
+            closeGraphMenu();
+            deleteNode(id); }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeGraphMenu();
+            if (e.ctrlKey && e.key === 'z') { e.preventDefault();
+                undo(); }
+            if (e.ctrlKey && e.key === 'y') { e.preventDefault();
+                redo(); }
+            if (e.ctrlKey && e.key === 'f') { e.preventDefault();
+                el.search.focus(); }
         });
-        const blob = new Blob(['\uFEFF'+csvRows.join('\n')], {type:'text/csv;charset=utf-8;'});
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = getExportFileName('csv');
-        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-        showToast('CSV清单导出完成（新增字号列）');
-    } catch(e) { showToast('CSV导出失败：'+e.message); }
-}
-function exportTreeTxt() {
-    closeShareModal();
-    const roots = findRoots();
-    if (roots.length === 0) return showToast('暂无族谱数据');
-    let txtContent = `=============================================
-【${data.info.zxming}】完整世系族谱
-记录日期：${data.info.zxdate}
-导出时间：${new Date().toLocaleString()}
-源流备注：${data.info.beizhu || '无'}
-符号：○男嗣 ★女儿 ◎配偶
-=============================================\n\n`;
-    function getMark(gx) {
-        if(gx === '子') return '○';
-        if(gx === '女') return '★';
-        if(gx === '配') return '◎';
-        return '○';
-    }
-    function buildTreeLine(person, prefix, isLast) {
-        const children = getChildren(person.meid);
-        const sons = children.filter(c=>c.upgx==='子').sort((a,b)=>{
-            const na = parseInt(a.paihang)||999, nb=parseInt(b.paihang)||999;
-            return na-nb;
+
+        // ============================================================
+        //  统一刷新
+        // ============================================================
+        function refreshView() {
+            rebuildCache();
+            if (currentView === 'list') renderList();
+            else renderGraph();
+        }
+
+        // ============================================================
+        //  Toast
+        // ============================================================
+        function toast(msg) {
+            const el2 = el.toast;
+            el2.textContent = msg;
+            el2.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el2.classList.remove('show'), 2800);
+        }
+
+        // ============================================================
+        //  启动
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            switchView('list');
         });
-        const daughters = children.filter(c=>c.upgx==='女').sort((a,b)=>{
-            const na = parseInt(a.paihang)||999, nb=parseInt(b.paihang)||999;
-            return na-nb;
-        });
-        const spouses = children.filter(c=>c.upgx==='配');
-        const childList = [...sons, ...daughters, ...spouses];
-        const mark = getMark(person.upgx);
-        const shiCn = numToChinese(person.shidai);
-        const rankStr = getRankTitle(person);
-        let zihaoTxt = person.zihao ? `${person.zihao}` : '';
-        let currentLine = prefix + (isLast ? '┗' : '┣') + mark + `${person.ming}${zihaoTxt?`【${zihaoTxt}】`:''}【第${shiCn}世，${rankStr}】`;
-        let infoArr = [];
-        if(person.jiguan) infoArr.push(`籍贯:${person.jiguan}`);
-        if(person.shengri) infoArr.push(`生辰:${person.shengri}`);
-        if(person.mori) infoArr.push(`逝世:${person.mori}`);
-        if(person.zangdi) infoArr.push(`葬地:${person.zangdi}`);
-        if(person.lxfs) infoArr.push(`联系:${person.lxfs}`);
-        if(person.jianjie) infoArr.push(`简介:${person.jianjie}`);
-        if(infoArr.length > 0) currentLine += ' ｜' + infoArr.join('｜') + '｜';
-        txtContent += currentLine + '\n';
-        const newPrefix = prefix + (isLast ? '    ' : '┃     ');
-        childList.forEach((child, idx) => buildTreeLine(child, newPrefix, idx === childList.length - 1));
-    }
-    roots.forEach(root => {
-        const rootMark = getMark(root.upgx);
-        const rootShiCn = numToChinese(root.shidai);
-        const rootRankStr = getRankTitle(root);
-        let rootZihao = root.zihao ? `${root.zihao}` : '';
-        let rootLine = `${rootMark}${root.ming}${rootZihao?`【${rootZihao}】`:''}【第${rootShiCn}世，始祖，${rootRankStr}】`;
-        let rootInfo = [];
-        if(root.jiguan) rootInfo.push(`籍贯:${root.jiguan}`);
-        if(root.shengri) rootInfo.push(`生辰:${root.shengri}`);
-        if(root.mori) rootInfo.push(`逝世:${root.mori}`);
-        if(root.zangdi) rootInfo.push(`葬地:${root.zangdi}`);
-        if(root.lxfs) rootInfo.push(`联系:${root.lxfs}`);
-        if(root.jianjie) rootInfo.push(`简介:${root.jianjie}`);
-        if(rootInfo.length > 0) rootLine += ' ｜' + rootInfo.join('｜') + '｜';
-        txtContent += rootLine + '\n';
-        const childList = [...getChildren(root.meid).filter(c=>c.upgx==='子').sort((a,b)=>{
-            const na = parseInt(a.paihang)||999, nb=parseInt(b.paihang)||999;
-            return na-nb;
-        }),
-        ...getChildren(root.meid).filter(c=>c.upgx==='女').sort((a,b)=>{
-            const na = parseInt(a.paihang)||999, nb=parseInt(b.paihang)||999;
-            return na-nb;
-        }),
-        ...getChildren(root.meid).filter(c=>c.upgx==='配')];
-        childList.forEach((child, idx) => buildTreeLine(child, '', idx === childList.length - 1));
-        txtContent += '\n';
-    });
-    try {
-        const blob = new Blob(['\uFEFF' + txtContent], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = getExportFileName('txt');
-        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-        showToast('TXT世系导出完成');
-    } catch (err) { showToast('TXT导出失败：' + err.message); }
-}
-// 新增/编辑弹窗填充
-function openAddNode(upid) {
-    document.getElementById('modalTitle').textContent = '➕ 添加下级族人';
-    document.getElementById('editMeid').value = '';
-    document.getElementById('fMing').value = '';
-    document.getElementById('fZihao').value = '';
-    document.getElementById('fUpgx').value = '子';
-    document.getElementById('fUpid').value = upid || '';
-    document.getElementById('fMuidSelect').value = '';
-    document.getElementById('fPaihang').value = '';
-    document.getElementById('shidaiWrap').style.display = 'none';
-    let autoShidai = 1;
-    if(upid){
-        const parent = getPerson(upid);
-        if(parent) autoShidai = document.getElementById('fUpgx').value === '配' ? parent.shidai : parent.shidai + 1;
-    }
-    document.getElementById('fShidai').value = autoShidai;
-    document.getElementById('fJiguan').value = '';
-    document.getElementById('fShengri').value = '';
-    document.getElementById('fMori').value = '';
-    document.getElementById('fZangdi').value = '';
-    document.getElementById('fLxfs').value = '';
-    document.getElementById('fJianjie').value = '';
-    updateMuidSelect(upid, null);
-    clearFieldError('fMing');
-    clearFieldError('fUpgx');
-    openModal();
-}
-// 关系切换自动更新世代
-document.getElementById('fUpgx').addEventListener('change', function(){
-    const upid = document.getElementById('fUpid').value.trim();
-    if(!upid) return;
-    const parent = getPerson(upid);
-    if(!parent) return;
-    document.getElementById('fShidai').value = this.value === '配' ? parent.shidai : parent.shidai + 1;
-    if(this.value === "配") {
-        document.getElementById('fPaihang').value = "";
-        document.getElementById('fPaihang').placeholder = "配偶";
-    } else {
-        document.getElementById('fPaihang').placeholder = "填写排行数字";
-    }
-})
-function openEditNode(meid) {
-    const p = getPerson(meid);
-    if (!p) return showToast('未查询到该族人');
-    document.getElementById('modalTitle').innerHTML = `✏️ 修改族人信息 <span class="node-ref">- ${p.ming}</span>`;
-    document.getElementById('editMeid').value = meid;
-    document.getElementById('fMing').value = p.ming || '';
-    document.getElementById('fZihao').value = p.zihao || '';
-    document.getElementById('fUpgx').value = p.upgx || '子';
-    document.getElementById('fUpid').value = p.upid || '';
-    document.getElementById('fMuidSelect').value = p.muid || '';
-    document.getElementById('fPaihang').value = p.paihang || '';
-    document.getElementById('fShidai').value = p.shidai || 1;
-    document.getElementById('shidaiWrap').style.display = 'block';
-    if(p.upgx === "配") {
-        document.getElementById('fPaihang').placeholder = "配偶";
-    } else {
-        document.getElementById('fPaihang').placeholder = "填写排行数字";
-    }
-    document.getElementById('fJiguan').value = p.jiguan || '';
-    document.getElementById('fShengri').value = p.shengri || '';
-    document.getElementById('fMori').value = p.mori || '';
-    document.getElementById('fZangdi').value = p.zangdi || '';
-    document.getElementById('fLxfs').value = p.lxfs || '';
-    document.getElementById('fJianjie').value = p.jianjie || '';
-    updateMuidSelect(p.upid, p.muid);
-    clearFieldError('fMing');
-    clearFieldError('fUpgx');
-    openModal();
-}
-// 保存族人数据
-function isNameDuplicate(ming, excludeMeid) {
-    return data.persons.some(p => p.ming === ming && p.meid !== excludeMeid);
-}
-function saveNode() {
-    const editMeid = document.getElementById('editMeid').value;
-    const ming = document.getElementById('fMing').value.trim();
-    const zihao = document.getElementById('fZihao').value.trim();
-    if (!ming) {
-        setFieldError('fMing');
-        return showToast('谱名为必填项');
-    }
-    clearFieldError('fMing');
-    const upgx = document.getElementById('fUpgx').value;
-    if (!['子','女','配'].includes(upgx)) {
-        setFieldError('fUpgx');
-        return showToast('请选择合法关系：子/女/配');
-    }
-    clearFieldError('fUpgx');
-    let upid = document.getElementById('fUpid').value.trim() || null;
-    const muid = document.getElementById('fMuidSelect').value.trim() || null;
-    const paihang = document.getElementById('fPaihang').value.trim() || "配偶";
-    let shidai = parseInt(document.getElementById('fShidai').value) || 1;
-    const jiguan = document.getElementById('fJiguan').value.trim();
-    const shengri = document.getElementById('fShengri').value.trim();
-    const mori = document.getElementById('fMori').value.trim();
-    const zangdi = document.getElementById('fZangdi').value.trim();
-    const lxfs = document.getElementById('fLxfs').value.trim();
-    const jianjie = document.getElementById('fJianjie').value.trim();
-    if(!upid) shidai = 1;
-    if (upid && !getPerson(upid)) {
-        showToast('父ID不存在，已清空上级ID');
-        upid = null;
-    }
-    if (muid && !getPerson(muid)) {
-        showToast('所选母ID无效，已清空');
-    }
-    if (isNameDuplicate(ming, editMeid)) {
-        if (!confirm(`谱名【${ming}】已存在，确认保存？`)) return;
-    }
-    if (editMeid) {
-        const p = getPerson(editMeid);
-        if (!p) return showToast('该族人不存在');
-        if (upid === editMeid) return showToast('禁止自身作为父辈');
-        if (upid && hasDescendant(editMeid, upid)) return showToast('不可将后代设为长辈');
-        pushHistorySnapshot();
-        p.ming = ming;
-        p.zihao = zihao;
-        p.upgx = upgx;
-        p.upid = upid;
-        p.muid = muid;
-        p.paihang = paihang;
-        p.shidai = shidai;
-        p.jiguan = jiguan;
-        p.shengri = shengri;
-        p.mori = mori;
-        p.zangdi = zangdi;
-        p.lxfs = lxfs;
-        p.jianjie = jianjie;
-        recalcAllPaihang(); saveData(); renderTree(); refreshStats();
-        showToast('信息修改保存完成'); closeModal();
-    } else {
-        if (upgx === '配' && !upid) return showToast('配偶必须填写丈夫ID');
-        pushHistorySnapshot();
-        const newMeid = genMeid();
-        data.persons.push({
-            meid:newMeid,upid,muid,ming,zihao,upgx,paihang,shidai,
-            jiguan,shengri,mori,zangdi,lxfs,jianjie
-        });
-        recalcAllPaihang(); saveData(); renderTree();
-        showToast(`新增族人：${ming}${zihao?'【'+zihao+'】':''}`); closeModal();
-    }
-}
-// 删除节点弹窗确认
-function deleteNode(meid) {
-    const p = getPerson(meid);
-    if (!p) return;
-    const children = getChildren(meid);
-    const tip = `确定删除【${p.ming}】${children.length>0 ? `及其${children.length}位后代` : ''}？删除无法恢复！`;
-    if (!confirm(tip)) return;
-    pushHistorySnapshot();
-    deleteNodeAndChildren(meid); saveData(); renderTree();
-    showToast('已删除，排行自动更新');
-}
-// 保存支系信息
-function saveInfo() {
-    pushHistorySnapshot();
-    data.info.zxming = document.getElementById('fZxming').value.trim() || '某某房';
-    data.info.zxdate = document.getElementById('fZxdate').value.trim() || new Date().toLocaleDateString();
-    data.info.beizhu = document.getElementById('fBeizhu').value.trim();
-    saveData(); renderTree();
-    showToast('支系信息保存成功'); closeInfoModal();
-}
-// 重置全部数据
-function resetAll() {
-    if (!confirm('重置将清空全部族谱记录！')) return;
-    if (!confirm('确认彻底清空，仅保留空白始祖？')) return;
-    pushHistorySnapshot();
-    data = getDefaultData(); saveData(); renderTree();
-    showToast('族谱已重置');
-}
-// Toast提示
-let toastTimer = null;
-function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
-}
-window.addEventListener('DOMContentLoaded', loadData);
-</script>
+    </script>
 </body>
 </html>
