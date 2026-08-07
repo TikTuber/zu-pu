@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>家谱树·世系录 V8.1</title>
+    <title>支谱·世系录</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js">
     </script>
     <style>
@@ -13,29 +13,27 @@
             padding: 0;
             box-sizing: border-box;
         }
+
+        /* ---- 方案一：书香雅韵（默认） ---- */
         :root {
-            --bg: #f5f0eb;
-            --paper: #fcfdfb;
-            --ink: #2c3a35;
-            --ink-light: #6d7f79;
-            --border: #dde5e2;
-            --input-bg: #f4f7f5;
-            --danger: #b83030;
-            --primary: #5b8c7c;
-            --primary-dark: #4a7566;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-            --radius: 12px;
-            --radius-sm: 8px;
-            --font: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-            --transition: 0.25s ease;
+            --header-bg: linear-gradient(135deg, #4a3222 0%, #6b4c3a 100%);
+            --header-text: #f5ede4;
+            --header-btn-border: rgba(255, 240, 230, 0.35);
+            --header-btn-hover: rgba(255, 240, 230, 0.15);
+            --toolbar-bg: #ede5d9;
+            --toolbar-text: #4a3a2a;
+            --body-bg: #f5f0eb;
+            --paper-bg: #fcfdfb;
+            --border-color: #dde5e2;
         }
+
         html,
         body {
-            font-family: var(--font);
-            background: var(--bg);
+            font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+            background: var(--body-bg);
             min-height: 100vh;
             padding: 12px;
-            color: var(--ink);
+            color: #2c3a35;
         }
         button {
             font-family: inherit;
@@ -44,10 +42,10 @@
         .app {
             max-width: 1200px;
             margin: 0 auto;
-            background: var(--paper);
-            border-radius: var(--radius);
+            background: var(--paper-bg);
+            border-radius: 12px;
             padding: 20px 24px 18px;
-            box-shadow: var(--shadow);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
         }
 
         /* ===== 头部 ===== */
@@ -57,109 +55,201 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px 16px;
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 12px;
-            margin-bottom: 16px;
+            background: var(--header-bg);
+            border-radius: 10px 10px 0 0;
+            padding: 14px 20px;
+            margin: -20px -24px 16px -24px;
+            border-bottom: none;
         }
+        @media (max-width: 820px) {
+            .header {
+                margin: -14px -16px 16px -16px;
+                padding: 12px 16px;
+                border-radius: 10px 10px 0 0;
+            }
+        }
+        @media (max-width: 480px) {
+            .header {
+                margin: -10px -10px 16px -10px;
+                padding: 10px 12px;
+            }
+        }
+
         .header h1 {
             font-size: 22px;
             font-weight: 600;
             display: flex;
             align-items: center;
             gap: 8px;
-            color: var(--ink);
+            color: var(--header-text);
         }
         .header h1 small {
             font-size: 13px;
             font-weight: 400;
-            color: var(--ink-light);
+            color: rgba(255, 255, 255, 0.7);
         }
+
         .header-actions {
             display: flex;
             flex-wrap: wrap;
+            align-items: center;
             gap: 6px;
         }
         .header-actions button {
-            background: #fff;
-            border: 1px solid #d3c4b3;
-            border-radius: var(--radius-sm);
+            background: transparent;
+            border: 1px solid var(--header-btn-border);
+            border-radius: 8px;
             padding: 5px 12px;
             font-size: 13px;
-            color: var(--ink);
+            color: var(--header-text);
             cursor: pointer;
-            transition: var(--transition);
+            transition: background 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
             white-space: nowrap;
         }
         .header-actions button:hover {
-            background: #f0ebe6;
-            border-color: #b8a898;
+            background: var(--header-btn-hover);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        .header-actions button:active {
+            transform: scale(0.96);
         }
         .header-actions button:disabled {
             opacity: 0.4;
             cursor: not-allowed;
             pointer-events: none;
         }
-        .btn-danger {
-            color: #b93c3c;
-            border-color: #e8c8c8;
+
+        .header-actions .btn-danger {
+            color: #f0b0a0;
+            border-color: rgba(200, 80, 60, 0.4);
         }
-        .btn-danger:hover {
-            background: #fde8e8;
+        .header-actions .btn-danger:hover {
+            background: rgba(200, 80, 60, 0.2);
         }
-        .btn-info {
-            color: #2b749c;
-            border-color: #bcd2e0;
+        .header-actions .btn-info {
+            color: #8fc5e8;
+            border-color: rgba(80, 160, 220, 0.3);
         }
-        .btn-info:hover {
-            background: #eaf2f8;
+        .header-actions .btn-info:hover {
+            background: rgba(80, 160, 220, 0.15);
         }
-        .btn-share {
-            color: #06bb5c;
-            border-color: #06bb5c;
+        .header-actions .btn-share {
+            color: #7ddfa0;
+            border-color: rgba(60, 200, 120, 0.3);
         }
-        .btn-share:hover {
-            background: #e6f9ed;
+        .header-actions .btn-share:hover {
+            background: rgba(60, 200, 120, 0.15);
         }
-        .btn-about {
-            color: #8a6a4a;
-            border-color: #d0c0b0;
+        .header-actions .btn-log {
+            color: #c8b0e8;
+            border-color: rgba(180, 140, 220, 0.35);
         }
-        .btn-about:hover {
-            background: #f5ede6;
+        .header-actions .btn-log:hover {
+            background: rgba(180, 140, 220, 0.15);
         }
-        .btn-undo {
-            color: #6342d1;
-            border-color: #d8d0f0;
+        .header-actions .btn-stats {
+            color: #e8c080;
+            border-color: rgba(220, 180, 80, 0.3);
         }
-        .btn-undo:hover {
-            background: #f0edfb;
+        .header-actions .btn-stats:hover {
+            background: rgba(220, 180, 80, 0.15);
         }
-        .btn-redo {
-            color: #229977;
-            border-color: #c7e9e0;
+        .header-actions .btn-about {
+            color: #d4c0a8;
+            border-color: rgba(200, 180, 160, 0.3);
         }
-        .btn-redo:hover {
-            background: #e6f6f0;
-        }
-        .btn-stats {
-            color: #b87c4b;
-            border-color: #e8d5c0;
-        }
-        .btn-stats:hover {
-            background: #f5ede6;
+        .header-actions .btn-about:hover {
+            background: rgba(200, 180, 160, 0.15);
         }
 
         /* ===== 工具条 ===== */
         .toolbar {
             display: flex;
-            gap: 14px;
+            gap: 12px 18px;
             margin-bottom: 16px;
             align-items: center;
             flex-wrap: wrap;
-            background: #faf7f2;
+            background: var(--toolbar-bg);
             padding: 8px 16px;
-            border-radius: var(--radius-sm);
+            border-radius: 8px;
+            justify-content: space-between;
+            color: var(--toolbar-text);
         }
+
+        .toolbar .left-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .toolbar .center-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .toolbar .center-group button {
+            padding: 7px 14px;
+            border: 1px solid rgba(160, 140, 120, 0.3);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.5);
+            color: var(--toolbar-text);
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+            white-space: nowrap;
+        }
+        .toolbar .center-group button:hover {
+            background: rgba(255, 255, 255, 0.8);
+            border-color: rgba(160, 140, 120, 0.5);
+        }
+        .toolbar .center-group button:active {
+            transform: scale(0.96);
+        }
+        .toolbar .center-group .btn-fold {
+            background: rgba(200, 180, 160, 0.3);
+        }
+        .toolbar .center-group .btn-fold:hover {
+            background: rgba(200, 180, 160, 0.5);
+        }
+        .toolbar .center-group .btn-expand-one {
+            background: rgba(160, 190, 210, 0.3);
+            border-color: rgba(120, 160, 190, 0.3);
+        }
+        .toolbar .center-group .btn-expand-one:hover {
+            background: rgba(160, 190, 210, 0.5);
+        }
+        .toolbar .center-group .btn-undo {
+            color: #6342d1;
+            border-color: rgba(100, 70, 200, 0.25);
+        }
+        .toolbar .center-group .btn-undo:hover {
+            background: rgba(100, 70, 200, 0.1);
+        }
+        .toolbar .center-group .btn-redo {
+            color: #229977;
+            border-color: rgba(30, 150, 120, 0.25);
+        }
+        .toolbar .center-group .btn-redo:hover {
+            background: rgba(30, 150, 120, 0.1);
+        }
+        .toolbar .center-group button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .toolbar .right-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1 1 280px;
+            min-width: 180px;
+            max-width: 440px;
+        }
+
         .view-group {
             display: flex;
             gap: 4px;
@@ -168,105 +258,76 @@
         .view-group .vbtn {
             padding: 7px 18px;
             border: 1px solid transparent;
-            border-radius: var(--radius-sm);
+            border-radius: 8px;
             background: transparent;
             font-size: 14px;
-            color: var(--ink-light);
+            color: rgba(74, 58, 42, 0.6);
             cursor: pointer;
-            transition: var(--transition);
+            transition: all 0.25s ease;
             white-space: nowrap;
             font-weight: 500;
         }
         .view-group .vbtn:hover {
             background: rgba(0, 0, 0, 0.04);
-            color: var(--ink);
+            color: var(--toolbar-text);
         }
         .view-group .vbtn.active {
-            background: var(--primary);
+            background: #5b8c7c;
             color: #fff;
-            border-color: var(--primary);
+            border-color: #5b8c7c;
             box-shadow: 0 2px 8px rgba(91, 140, 124, 0.25);
         }
         .view-group .vbtn.active:hover {
-            background: var(--primary-dark);
+            background: #4a7566;
         }
         .view-group .divider {
             width: 1px;
             height: 28px;
-            background: #e0d6cc;
+            background: rgba(160, 140, 120, 0.3);
             margin: 0 4px;
         }
 
-        .actions {
+        .search-wrap {
             display: flex;
+            align-items: center;
             gap: 6px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-        .actions button {
-            padding: 7px 14px;
-            border: 1px solid #d0c0b0;
-            border-radius: var(--radius-sm);
-            background: #faf7f2;
-            color: var(--ink);
-            font-size: 13px;
-            cursor: pointer;
-            transition: var(--transition);
-            white-space: nowrap;
-        }
-        .actions button:hover {
-            background: #f0ebe6;
-        }
-        .actions .btn-primary {
-            background: #8b7a6a !important;
-            color: #fff !important;
-            border-color: #8b7a6a !important;
-        }
-        .actions .btn-primary:hover {
-            background: #6f5f4f !important;
-        }
-        .actions .btn-fold {
-            background: #e9dfd4 !important;
-        }
-        .actions .btn-fold:hover {
-            background: #ddd0c0 !important;
-        }
-
-        .search {
             flex: 1;
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            min-width: 180px;
-            margin-left: auto;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 8px;
+            padding: 0 8px 0 12px;
+            border: 1px solid rgba(160, 140, 120, 0.2);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
-        .search input {
-            flex: 1;
-            padding: 7px 14px;
-            border: 1px solid #e2d8ce;
-            border-radius: var(--radius-sm);
-            font-size: 14px;
-            background: var(--input-bg);
-            outline: none;
-            transition: var(--transition);
-        }
-        .search input:focus {
-            border-color: var(--primary);
+        .search-wrap:focus-within {
+            border-color: #5b8c7c;
             box-shadow: 0 0 0 3px rgba(91, 140, 124, 0.15);
         }
-        .search button {
-            padding: 7px 14px;
-            background: #8b7a6a;
-            color: #fff;
+        .search-wrap input {
+            flex: 1;
+            padding: 7px 4px;
             border: none;
-            border-radius: var(--radius-sm);
+            background: transparent;
             font-size: 14px;
-            cursor: pointer;
-            transition: var(--transition);
-            white-space: nowrap;
+            outline: none;
+            color: var(--toolbar-text);
+            min-width: 60px;
         }
-        .search button:hover {
-            background: #6f5f4f;
+        .search-wrap input::placeholder {
+            color: rgba(160, 140, 120, 0.6);
+        }
+        .search-wrap .clear-search {
+            cursor: pointer;
+            color: rgba(160, 140, 120, 0.5);
+            font-size: 18px;
+            line-height: 1;
+            padding: 0 4px;
+            transition: color 0.25s ease, transform 0.2s ease;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .search-wrap .clear-search:hover {
+            color: #b83030;
+            transform: scale(1.15);
         }
 
         /* ===== 视图容器 ===== */
@@ -305,7 +366,6 @@
             font-size: 16px;
         }
 
-        /* ===== 节点信息显示区（图表下方） ===== */
         .node-info-display {
             margin-top: 12px;
             padding: 12px 18px;
@@ -313,7 +373,7 @@
             border-radius: 8px;
             border-left: 4px solid #8b7a6a;
             font-size: 14px;
-            color: var(--ink);
+            color: #2c3a35;
             line-height: 1.7;
             min-height: 60px;
             transition: all 0.15s;
@@ -329,11 +389,30 @@
             margin-right: 4px;
         }
 
-        /* ---- 树节点 ---- */
-        .tree-node {
+        /* ===== 树形列表 ===== */
+        .tree-root {
+            list-style: none;
+            padding-left: 0;
+        }
+        .tree-root li {
+            list-style: none;
+            margin: 0;
+            padding: 0;
             position: relative;
-            padding-left: 22px;
-            margin-bottom: 2px;
+        }
+        .tree-root>li>.tree-node::before {
+            display: none;
+        }
+        .tree-node {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 8px 5px 22px;
+            border-radius: 8px;
+            transition: background 0.25s ease;
+            cursor: default;
+            position: relative;
+            flex-wrap: wrap;
         }
         .tree-node::before {
             content: '';
@@ -345,13 +424,13 @@
             background: #ddd3c8;
         }
         .tree-node:last-child::before {
-            height: 32px;
+            height: 30px;
         }
         .tree-node::after {
             content: '';
             position: absolute;
             left: 8px;
-            top: 30px;
+            top: 28px;
             width: 16px;
             height: 2px;
             background: #ddd3c8;
@@ -359,126 +438,169 @@
         .tree-node:last-child::after {
             display: none;
         }
+        .tree-root>li>.tree-node::before,
+        .tree-root>li>.tree-node::after {
+            display: none;
+        }
 
-        .node-row {
+        .tree-node:hover {
+            background: #f5ede1;
+        }
+        .tree-node .toggle {
+            cursor: pointer;
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #ede5d9;
+            font-size: 12px;
+            transition: all 0.25s ease;
+            flex-shrink: 0;
+            user-select: none;
+            color: #6b5a4a;
+            border: none;
+            font-family: inherit;
+            line-height: 1;
+            position: relative;
+            z-index: 2;
+        }
+        .tree-node .toggle:hover {
+            background: #dacfc1;
+        }
+        .tree-node .toggle.empty {
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .tree-node .node-label {
             display: flex;
             align-items: center;
             gap: 8px;
-            padding: 7px 12px 7px 14px;
-            margin: 3px 0;
-            background: #fcf9f5;
-            border-radius: var(--radius-sm);
-            border-left: 5px solid #8b7a6a;
             flex-wrap: wrap;
-            transition: var(--transition);
+            padding: 4px 12px 4px 10px;
+            border-radius: 8px;
+            flex: 1;
+            min-width: 100px;
+            border-left: 5px solid #b8a48c;
+            background: #fcf9f5;
+            transition: background 0.25s ease;
+            position: relative;
+            z-index: 2;
         }
-        .node-row:hover {
+        .tree-node .node-label:hover {
             background: #f6f1eb;
         }
-        .node-row.son {
+        .tree-node .node-label .name {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .tree-node .node-label .meta {
+            font-size: 12px;
+            color: #8f7a66;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .tree-node .node-label .badge {
+            font-size: 11px;
+            padding: 0 8px;
+            border-radius: 30px;
+            background: #ede5d9;
+            color: #6b5a4a;
+        }
+
+        .tree-node .node-label.gender-male {
             border-left-color: #e64340;
         }
-        .node-row.dau {
+        .tree-node .node-label.gender-male .name {
+            color: #e64340;
+        }
+        .tree-node .node-label.gender-female {
             border-left-color: #ff9bb2;
         }
-        .node-row.spouse {
+        .tree-node .node-label.gender-female .name {
+            color: #d05a7a;
+        }
+        .tree-node .node-label.gender-spouse {
             border-left-color: #965a3e;
             background: #fcf3ef;
         }
-        .node-row.spouse:hover {
-            background: #f6ece6;
-        }
-
-        .node-name {
-            font-size: 16px;
-            font-weight: 600;
-        }
-        .son-name {
-            color: #e64340;
-        }
-        .dau-name {
-            color: #e05a7a;
-        }
-        .spouse-name {
+        .tree-node .node-label.gender-spouse .name {
             color: #965a3e;
         }
-        .root-name {
+        .tree-node .node-label.gender-spouse:hover {
+            background: #f6ece6;
+        }
+        .tree-node .node-label.is-ancestor {
+            background: rgba(196, 154, 108, 0.12);
+            border-left-color: #c49a6c;
+        }
+        .tree-node .node-label.is-ancestor .name {
             color: #3a2a1a;
         }
+        .tree-node .node-label.highlight {
+            background: #f5e56b !important;
+            border-radius: 8px;
+        }
+        .tree-node .node-label.highlight .name {
+            color: #5a3a10;
+        }
+
         .name-highlight {
             background: #ffe066;
             padding: 0 3px;
             border-radius: 3px;
         }
 
-        .node-ph,
-        .node-desc {
-            font-size: 12px;
-            padding: 1px 10px;
-            border-radius: 12px;
-            background: #eee8e0;
-            color: #5e4f3f;
-            white-space: nowrap;
-        }
-        .node-desc {
-            background: #f0ece6;
-            color: #7a6a5a;
-        }
-
-        .node-actions {
+        .tree-node .node-actions {
             display: flex;
             gap: 4px;
-            margin-left: auto;
-            flex-shrink: 0;
+            opacity: 0.3;
+            transition: opacity 0.25s ease;
+            position: relative;
+            z-index: 2;
         }
-        .node-actions button {
-            background: transparent;
+        .tree-node:hover .node-actions {
+            opacity: 1;
+        }
+        .tree-node .node-actions .btn {
+            padding: 0 8px;
+            font-size: 12px;
+            min-height: 24px;
             border: none;
-            font-size: 16px;
-            padding: 2px 6px;
+            background: transparent;
+            color: #8f7a66;
             cursor: pointer;
-            border-radius: 6px;
-            transition: var(--transition);
-            line-height: 1.4;
+            border-radius: 4px;
+            transition: background 0.2s;
         }
-        .node-actions button:hover {
-            background: rgba(0, 0, 0, 0.05);
+        .tree-node .node-actions .btn:hover {
+            background: #ede5d9;
+            color: #4a3728;
         }
-        .btn-add {
-            color: #2d7d46;
-        }
-        .btn-add:hover {
-            color: #1e5f32;
-        }
-        .btn-edit {
-            color: #4a90d9;
-        }
-        .btn-edit:hover {
-            color: #2a6fb5;
-        }
-        .btn-del {
+        .tree-node .node-actions .btn-danger {
             color: #cc5555;
         }
-        .btn-del:hover {
-            color: #aa3333;
+        .tree-node .node-actions .btn-danger:hover {
+            background: #fde8e8;
         }
 
-        .toggle-indicator {
-            display: inline-block;
-            font-size: 14px;
-            color: var(--ink-light);
-            cursor: pointer;
-            padding: 2px 6px;
-            border-radius: 4px;
-            transition: var(--transition);
-            user-select: none;
+        .tree-children {
+            padding-left: 28px;
+            border-left: 2px dashed #ddd3c8;
+            margin-left: 8px;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            list-style: none;
         }
-        .toggle-indicator:hover {
-            background: rgba(0, 0, 0, 0.06);
+        .tree-children.collapsed {
+            display: none;
         }
 
-        .children-wrap {
-            padding-left: 16px;
+        #listView {
+            padding: 8px 4px;
         }
 
         /* ===== 弹窗 ===== */
@@ -498,7 +620,7 @@
         }
         .modal-box {
             background: #fff;
-            border-radius: var(--radius);
+            border-radius: 12px;
             max-width: 480px;
             width: 100%;
             max-height: 92vh;
@@ -522,9 +644,9 @@
         }
         .modal-box h2 {
             font-size: 20px;
-            color: var(--ink);
+            color: #2c3a35;
             margin-bottom: 14px;
-            border-bottom: 2px solid var(--border);
+            border-bottom: 2px solid #dde5e2;
             padding-bottom: 10px;
             font-weight: 600;
         }
@@ -541,22 +663,22 @@
             width: 100%;
             padding: 9px 14px;
             border: 1px solid #e0d6cc;
-            border-radius: var(--radius-sm);
+            border-radius: 8px;
             font-size: 14px;
-            background: var(--input-bg);
+            background: #f4f7f5;
             outline: none;
             font-family: inherit;
-            transition: var(--transition);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
         .modal-box input:focus,
         .modal-box select:focus,
         .modal-box textarea:focus {
-            border-color: var(--primary);
+            border-color: #5b8c7c;
             box-shadow: 0 0 0 3px rgba(91, 140, 124, 0.12);
         }
         .modal-box input.error,
         .modal-box select.error {
-            border-color: var(--danger);
+            border-color: #b83030;
             background: #fff5f5;
         }
         .modal-box textarea {
@@ -586,10 +708,10 @@
         .modal-actions button {
             padding: 9px 24px;
             border: none;
-            border-radius: var(--radius-sm);
+            border-radius: 8px;
             font-size: 14px;
             cursor: pointer;
-            transition: var(--transition);
+            transition: background 0.25s ease;
         }
         .btn-save {
             background: #8b7a6a;
@@ -600,7 +722,7 @@
         }
         .btn-cancel {
             background: #e0d6cc;
-            color: var(--ink);
+            color: #2c3a35;
         }
         .btn-cancel:hover {
             background: #d0c4b8;
@@ -623,15 +745,15 @@
         .share-options button {
             padding: 13px 16px;
             border: 1px solid #e0d6cc;
-            border-radius: var(--radius-sm);
-            background: var(--input-bg);
+            border-radius: 8px;
+            background: #f4f7f5;
             font-size: 14px;
             cursor: pointer;
             text-align: left;
             display: flex;
             align-items: center;
             gap: 14px;
-            transition: var(--transition);
+            transition: background 0.25s ease;
         }
         .share-options button:hover {
             background: #ece6e0;
@@ -687,7 +809,7 @@
         .stats-grid .stat-card .num {
             font-size: 24px;
             font-weight: 700;
-            color: var(--primary);
+            color: #5b8c7c;
         }
         .stats-grid .stat-card .label {
             font-size: 13px;
@@ -710,18 +832,14 @@
             background: #f0ebe6;
         }
 
-        /* ===== 关于 ===== */
+        /* ===== 关于（适中版） ===== */
         .about-text {
             line-height: 1.7;
-            color: var(--ink);
+            color: #2c3a35;
             font-size: 14px;
         }
         .about-text p {
-            margin-bottom: 8px;
-        }
-        .about-tip {
-            color: #c0392b;
-            font-weight: 500;
+            margin-bottom: 6px;
         }
 
         /* ===== 日志 ===== */
@@ -751,11 +869,11 @@
         }
         .log-action {
             font-weight: 600;
-            color: var(--primary);
+            color: #5b8c7c;
             min-width: 50px;
         }
         .log-desc {
-            color: var(--ink);
+            color: #2c3a35;
             word-break: break-all;
         }
         .log-empty {
@@ -799,7 +917,7 @@
             padding: 6px 0;
             z-index: 1100;
             min-width: 180px;
-            font-family: var(--font);
+            font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
             border: 1px solid rgba(0, 0, 0, 0.08);
             animation: menuFadeIn 0.18s ease;
         }
@@ -817,7 +935,7 @@
             padding: 8px 16px 6px 16px;
             font-weight: 600;
             font-size: 14px;
-            color: var(--ink);
+            color: #2c3a35;
             border-bottom: 1px solid #eee;
             margin-bottom: 4px;
             display: flex;
@@ -830,7 +948,7 @@
             color: #999;
             line-height: 1;
             padding: 0 4px;
-            transition: var(--transition);
+            transition: color 0.25s ease;
         }
         #graphMenu .menu-header .menu-close:hover {
             color: #333;
@@ -844,8 +962,8 @@
             text-align: left;
             cursor: pointer;
             font-size: 14px;
-            color: var(--ink);
-            transition: var(--transition);
+            color: #2c3a35;
+            transition: background 0.25s ease;
             border-radius: 0;
             font-family: inherit;
             line-height: 1.4;
@@ -875,25 +993,14 @@
             margin: 4px 12px;
         }
 
-        /* ===== 响应式 ===== */
         @media (max-width: 820px) {
             .app {
                 padding: 14px 16px;
             }
-            .toolbar {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 10px;
-            }
-            .view-group {
-                justify-content: center;
-            }
-            .actions {
-                justify-content: center;
-            }
-            .search {
-                margin-left: 0;
-                width: 100%;
+            .header {
+                margin: -14px -16px 16px -16px;
+                padding: 12px 16px;
+                border-radius: 10px 10px 0 0;
             }
             .header h1 {
                 font-size: 19px;
@@ -905,17 +1012,25 @@
                 font-size: 12px;
                 padding: 4px 10px;
             }
-            .node-row {
-                padding: 6px 10px;
-                font-size: 14px;
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+                padding: 12px 14px;
             }
-            .node-name {
-                font-size: 15px;
+            .toolbar .left-group,
+            .toolbar .center-group {
+                justify-content: center;
             }
-            .node-ph,
-            .node-desc {
-                font-size: 11px;
-                padding: 1px 8px;
+            .toolbar .right-group {
+                max-width: 100%;
+                flex: 1 1 auto;
+            }
+            .search-wrap {
+                flex: 1;
+            }
+            .view-group {
+                justify-content: center;
             }
             .modal-box {
                 padding: 18px 16px;
@@ -925,12 +1040,6 @@
             .row2>*,
             .row3>* {
                 min-width: 100px;
-            }
-            .tree-node {
-                padding-left: 16px;
-            }
-            .children-wrap {
-                padding-left: 10px;
             }
             .graph-view {
                 height: 480px;
@@ -950,6 +1059,22 @@
             .stats-grid {
                 grid-template-columns: 1fr 1fr;
             }
+            .tree-children {
+                padding-left: 16px;
+            }
+            .tree-node .node-actions {
+                opacity: 0.6;
+            }
+            .tree-node {
+                padding-left: 16px;
+            }
+            .tree-node::before {
+                left: 4px;
+            }
+            .tree-node::after {
+                left: 4px;
+                width: 12px;
+            }
         }
         @media (max-width: 480px) {
             body {
@@ -958,6 +1083,10 @@
             .app {
                 padding: 10px 10px;
                 border-radius: 10px;
+            }
+            .header {
+                margin: -10px -10px 16px -10px;
+                padding: 10px 12px;
             }
             .header h1 {
                 font-size: 17px;
@@ -969,33 +1098,20 @@
                 font-size: 11px;
                 padding: 3px 8px;
             }
+            .toolbar .center-group button {
+                font-size: 12px;
+                padding: 5px 10px;
+            }
             .view-group .vbtn {
                 font-size: 13px;
                 padding: 5px 12px;
             }
-            .actions button {
-                font-size: 12px;
-                padding: 5px 10px;
-            }
-            .search input {
+            .search-wrap input {
                 font-size: 13px;
-                padding: 7px 10px;
+                padding: 7px 4px;
             }
-            .search button {
-                font-size: 13px;
-                padding: 7px 10px;
-            }
-            .node-row {
-                padding: 5px 8px;
-                gap: 4px;
-                border-left-width: 4px;
-            }
-            .node-name {
-                font-size: 14px;
-            }
-            .node-actions button {
-                font-size: 14px;
-                padding: 1px 4px;
+            .search-wrap {
+                padding: 0 6px 0 10px;
             }
             .modal-box h2 {
                 font-size: 18px;
@@ -1009,18 +1125,8 @@
                 padding: 9px 20px;
                 bottom: 20px;
             }
-            .tree-node {
+            .tree-children {
                 padding-left: 12px;
-            }
-            .tree-node::before {
-                left: 4px;
-            }
-            .tree-node::after {
-                left: 4px;
-                width: 12px;
-            }
-            .children-wrap {
-                padding-left: 6px;
             }
             .graph-view {
                 height: 360px;
@@ -1044,6 +1150,44 @@
             .stats-grid {
                 grid-template-columns: 1fr;
             }
+            .tree-node .node-label .name {
+                font-size: 14px;
+            }
+            .tree-node .node-actions .btn {
+                font-size: 11px;
+                padding: 0 6px;
+            }
+            .tree-node .toggle {
+                width: 18px;
+                height: 18px;
+                font-size: 11px;
+            }
+            .toolbar .left-group,
+            .toolbar .center-group {
+                justify-content: center;
+                width: 100%;
+            }
+            .toolbar .right-group {
+                flex: 1 1 100%;
+                max-width: 100%;
+            }
+            .search-wrap {
+                flex: 1;
+            }
+            .tree-node {
+                padding-left: 12px;
+            }
+            .tree-node::before {
+                left: 2px;
+            }
+            .tree-node::after {
+                left: 2px;
+                width: 10px;
+            }
+            .tree-children {
+                padding-left: 10px;
+                margin-left: 4px;
+            }
         }
     </style>
 </head>
@@ -1052,49 +1196,54 @@
     <div class="app" id="app">
         <!-- 头部 -->
         <header class="header">
-            <h1>📜 支谱·世系录 <small id="zxDisplay"></small></h1>
+            <h1>📜 支谱・世系录 <small id="zxDisplay"></small></h1>
             <div class="header-actions">
-                <button id="btnUndo" onclick="undo()" class="btn-undo" title="撤销">↩ 撤销</button>
-                <button id="btnRedo" onclick="redo()" class="btn-redo" title="重做">↪ 重做</button>
                 <button onclick="openInfo()" class="btn-info" title="支系信息">📋 世系信息</button>
                 <button onclick="openShare()" class="btn-share" title="备份/导出">📤 备份/导出</button>
+                <button onclick="openLog()" class="btn-log" title="日志">🕒 日志</button>
                 <button onclick="openStats()" class="btn-stats" title="统计">📊 统计</button>
                 <button onclick="resetAll()" class="btn-danger" title="重置">↺ 重置</button>
                 <button onclick="openAbout()" class="btn-about" title="关于">ℹ️ 关于</button>
             </div>
         </header>
 
-        <!-- 工具条 -->
+        <!-- ===== 工具条 ===== -->
         <div class="toolbar">
-            <div class="view-group">
-                <button class="vbtn active" id="viewListBtn" onclick="switchView('list')">☰ 缩进列表</button>
-                <span class="divider"></span>
-                <button class="vbtn" id="viewGraphBtn" onclick="switchView('graph')">🌳 思维导图</button>
+            <!-- 左侧：视图切换 -->
+            <div class="left-group">
+                <div class="view-group">
+                    <button class="vbtn active" id="viewListBtn" onclick="switchView('list')">☰ 缩进列表</button>
+                    <span class="divider"></span>
+                    <button class="vbtn" id="viewGraphBtn" onclick="switchView('graph')">🌳 思维导图</button>
+                </div>
             </div>
 
-            <div class="actions">
-                <button onclick="openLog()" class="btn-primary">🕒 事件日志</button>
-                <button onclick="expandAll()" class="btn-fold">🔻 全部展开</button>
-                <button onclick="collapseAll()" class="btn-fold">🔺 全部折叠</button>
+            <!-- 中间：操作按钮 -->
+            <div class="center-group">
+                <button id="btnUndo" onclick="undo()" class="btn-undo" title="撤销">↩ 撤销</button>
+                <button id="btnRedo" onclick="redo()" class="btn-redo" title="重做">↪ 重做</button>
+                <button onclick="toggleExpandAll()" class="btn-fold" id="toggleExpandAllBtn">🔻 全部展开</button>
+                <button onclick="expandOneGeneration()" class="btn-expand-one" title="展开下一层">▼ 展开一世</button>
             </div>
 
-            <div class="search">
-                <input type="text" id="searchInput" placeholder="🔍 谱名 / 字号检索" oninput="onSearch()" />
-                <button onclick="clearSearch()">✖ 清除</button>
+            <!-- 右侧：搜索 -->
+            <div class="right-group">
+                <div class="search-wrap">
+                    <input type="text" id="searchInput" placeholder="🔍 谱名 / 字号检索" oninput="onSearch()" />
+                    <span class="clear-search" onclick="clearSearch()" title="清空搜索">✖</span>
+                </div>
             </div>
         </div>
 
         <!-- 视图 -->
         <div class="view-container">
             <div class="list-view active" id="listView">
-                <div id="treeWrap"><div class="empty-tip">⏳ 加载中…</div></div>
+                <ul class="tree-root" id="treeRoot"></ul>
+                <div id="treeEmpty" class="empty-tip" style="display:none;">🌱 暂无族人，请添加始祖</div>
             </div>
             <div class="graph-view" id="graphView">
                 <div id="chartContainer" class="chart"></div>
-                <!-- ===== 节点信息显示区（图表下方） ===== -->
-                <div id="nodeInfoDisplay" class="node-info-display">
-                    🖱 悬停节点查看详情
-                </div>
+                <div id="nodeInfoDisplay" class="node-info-display">🖱 悬停节点查看详情</div>
             </div>
         </div>
     </div>
@@ -1173,27 +1322,33 @@
         </div>
     </div>
 
-    <!-- ===== 关于弹窗 ===== -->
+    <!-- ===== 关于弹窗（适中版） ===== -->
     <div class="modal-mask" id="aboutModalMask">
         <div class="modal-box">
             <div class="about-text">
-                <h2>ℹ️ 关于本族谱工具 <span style="font-size:0.75em;opacity:0.6;">V8.1</span></h2>
-                <p><strong>💾 数据存储：</strong>本工具为纯本地网页，<strong>无需联网</strong>，所有数据仅保存在当前浏览器的 <strong>localStorage（本地存储空间）</strong> 中。</p>
-                <p class="about-tip">⚠️ 重要提醒：更换浏览器、清除缓存、重装系统会丢失数据，请务必定期使用“备份/导出”功能保存 JSON 文件！</p>
+                <h2>ℹ️ 关于本族谱工具 <span style="font-size:0.75em;opacity:0.6;">V9.7</span></h2>
+
+                <p><strong>💾 数据存储：</strong>纯本地网页，无需联网，数据保存在浏览器 localStorage（本地存储空间）中。<br />
+                <span style="color:#c0392b;font-weight:500;">⚠️ 请定期使用“备份/导出”保存 JSON 文件，避免丢失。</span></p>
+
                 <hr style="border:0;border-top:1px solid #eee;margin:10px 0;" />
+
                 <p><strong>🖱️ 操作指南：</strong></p>
-                <p>• <strong>列表视图</strong>：点击节点旁的 ▶/▼ 展开或折叠分支。</p>
-                <p>• <strong>思维导图</strong>：<strong>单击</strong>节点弹出操作菜单，菜单中包含“展开/折叠”选项；<strong>双击</strong>节点也可展开/折叠子分支。<br />
-                <strong>搜索时</strong>，匹配节点及其整棵完整分支（祖先 + 自身 + 所有后代）均以金色高亮，其余节点半透明，所有节点均可正常双击展开/折叠。<br />
-                <strong>悬停节点</strong>，信息将显示在图表下方区域，不遮挡视图。</p>
+                <p>• <strong>列表视图</strong>：点击 ▶/▼ 展开或折叠分支；悬停显示操作按钮。<br />
+                性别色标：♂红（子）、♀粉（女）、⚤棕（配）。配偶/女儿无“添加子女”按钮，配偶自动显示“某某配偶”。</p>
+                <p>• <strong>思维导图</strong>：<strong>单击</strong>节点弹出操作菜单；<strong>双击</strong>展开/折叠子分支。<br />
+                搜索时匹配节点及完整分支金色高亮，其余半透明；悬停节点信息显示在图表下方。</p>
+
                 <hr style="border:0;border-top:1px solid #eee;margin:10px 0;" />
+
                 <p><strong>⚙️ 核心功能：</strong></p>
-                <p>1. 树形可视化录入始祖、子女、配偶，支持字号、籍贯、生辰、葬地、生平备注；<br />
-                    2. 支持撤销 / 重做（保留最近10次快照）、一键展开 / 折叠、关键词检索（谱名 + 字号），检索自动展开匹配路径；<br />
-                    3. 三种导出格式：JSON 完整备份、Excel 表格 CSV、传统文本族谱；<br />
-                    4. 导入 JSON 文件可完整恢复全部族人数据；<br />
-                    5. 统计仪表板展示总人数、世代分布、平均子女数、最大深度等；<br />
-                    6. 事件日志记录所有增删改导入重置操作，方便追溯变更。</p>
+                <p>1. 树形录入始祖、子女、配偶，支持字号、籍贯、生辰、葬地、生平备注；<br />
+                2. 撤销 / 重做（带确认提示）、一键展开 / 折叠切换、逐层展开；<br />
+                3. 三种导出：JSON 完整备份、CSV 表格、传统 TXT 世系；<br />
+                4. 导入 JSON 文件完整恢复全部族人数据；<br />
+                5. 统计仪表板：总人数、世代分布、平均子女数、最大深度等；<br />
+                6. 事件日志记录增删改导入重置及搜索。</p>
+
                 <p style="text-align:center;color:#666;margin-top:12px;">愿宗枝繁茂，世代绵延；祖德流芳，后昆昌盛。</p>
             </div>
             <div class="modal-actions"><button class="btn-cancel" onclick="closeAbout()">关闭</button></div>
@@ -1227,7 +1382,7 @@
 
     <script>
         // ============================================================
-        //  常量 & 状态
+        //  完整 JavaScript
         // ============================================================
         const STORAGE_KEY = 'slzp_v7_data';
         const HISTORY_KEY = 'slzp_v7_history';
@@ -1246,17 +1401,16 @@
         let gTarget = null;
         let toastTimer = null;
         let searchTimer = null;
+        let lastSearchKeyword = '';
 
-        // ---------- 缓存与索引 ----------
-        let childrenCache = new Map(); // key: parentId, value: Array of persons
-        let searchIndex = new Map(); // key: keyword, value: Set of meid
+        let childrenCache = new Map();
+        let searchIndex = new Map();
+        let isAllExpanded = false;
 
-        // ============================================================
-        //  DOM 引用
-        // ============================================================
         const $ = id => document.getElementById(id);
         const el = {
-            treeWrap: $('treeWrap'),
+            treeRoot: $('treeRoot'),
+            treeEmpty: $('treeEmpty'),
             listView: $('listView'),
             graphView: $('graphView'),
             chart: $('chartContainer'),
@@ -1295,26 +1449,20 @@
             viewGraph: $('viewGraphBtn'),
             gMenu: $('graphMenu'),
             gMenuTitle: $('gMenuTitle'),
-            gMenuAdd: $('gMenuAdd'),
             gMenuToggle: $('gMenuToggle'),
-            gMenuEdit: $('gMenuEdit'),
-            gMenuDel: $('gMenuDel'),
+            gMenuAdd: $('gMenuAdd'),
+            nodeInfoDisplay: $('nodeInfoDisplay'),
+            toggleExpandAllBtn: $('toggleExpandAllBtn'),
         };
 
-        // ============================================================
-        //  工具函数
-        // ============================================================
         const getPerson = id => data.persons.find(p => p.meid === id);
 
-        // ----- 使用缓存获取子节点 -----
         function getChildren(id) {
             return childrenCache.get(id) || [];
         }
 
-        // ----- 构建缓存和索引 -----
         function rebuildCache() {
             if (!data || !data.persons) return;
-            // 重建 childrenCache
             const map = new Map();
             data.persons.forEach(p => {
                 const parentId = p.upid;
@@ -1323,7 +1471,6 @@
                     map.get(parentId).push(p);
                 }
             });
-            // 排序：子、女、配；子/女按排行排序
             for (let [pid, children] of map) {
                 const sons = children.filter(c => c.upgx === '子').sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b
                     .paihang) || 999));
@@ -1334,7 +1481,6 @@
             }
             childrenCache = map;
 
-            // 重建搜索索引（倒排）
             const idx = new Map();
             data.persons.forEach(p => {
                 const keywords = [p.ming, p.zihao].filter(Boolean);
@@ -1346,33 +1492,24 @@
             searchIndex = idx;
         }
 
-        // ----- 获取所有匹配的节点（含祖先和后代）-----
         function getAllMatchPersons(keyword) {
             if (!keyword) return new Set();
             const trimmed = keyword.trim();
             if (!trimmed) return new Set();
             const result = new Set();
-
-            // 使用索引快速定位匹配的节点
             const matchedIds = new Set();
-            // 遍历索引键，进行包含匹配
             for (let [key, idSet] of searchIndex) {
                 if (key.includes(trimmed)) {
                     for (let id of idSet) matchedIds.add(id);
                 }
             }
-            // 如果没有匹配，返回空
             if (matchedIds.size === 0) return result;
-
-            // 对于每个匹配的节点，收集其祖先和后代
             matchedIds.forEach(id => {
-                // 祖先
                 let cur = getPerson(id);
                 while (cur) {
                     result.add(cur.meid);
                     cur = getPerson(cur.upid);
                 }
-                // 后代（DFS）
                 (function collect(pid) {
                     getChildren(pid).forEach(c => {
                         result.add(c.meid);
@@ -1383,7 +1520,6 @@
             return result;
         }
 
-        // ----- 其他工具函数 -----
         const getSpouses = id => getChildren(id).filter(p => p.upgx === '配');
         const findRoots = () => {
             const ids = new Set(data.persons.map(p => p.meid));
@@ -1458,9 +1594,7 @@
 
         function createSnapshot() { return JSON.parse(JSON.stringify(data)); }
 
-        // ============================================================
-        //  日志系统
-        // ============================================================
+        // ---- 日志 ----
         function getLogs() {
             try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch (_) { return []; }
         }
@@ -1478,24 +1612,19 @@
             saveLogs(logs);
         }
 
-        // ============================================================
-        //  数据持久化
-        // ============================================================
+        // ---- 数据持久化 ----
         function saveData() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-            rebuildCache(); // 重建缓存和索引
+            rebuildCache();
             updateDisplay();
-            // 不需要立即刷新视图，由调用者决定
         }
 
-        // ---- 补全旧数据字段 ----
         function normalizePersonFields(p) {
             if (p.shidai === undefined) p.shidai = 1;
             if (p.paihang === undefined) p.paihang = '1';
             if (p.zihao === undefined) p.zihao = '';
             if (p.upgx === undefined) p.upgx = '子';
             if (typeof p.paihang === 'number') p.paihang = String(p.paihang);
-            // 确保 meid 存在
             if (!p.meid) p.meid = 'p' + (data.persons.length + 1);
             return p;
         }
@@ -1508,7 +1637,6 @@
                     const parsed = JSON.parse(raw);
                     if (parsed.info && parsed.persons) {
                         data = parsed;
-                        // 补全所有人员字段
                         data.persons.forEach(p => normalizePersonFields(p));
                         if (!data.info.zxdate) data.info.zxdate = new Date().toLocaleDateString();
                         if (!data.persons.some(p => p.meid === 'p1')) {
@@ -1536,9 +1664,7 @@
             el.zxDisplay.textContent = '｜' + (data.info.zxming || '某某房') + '｜记录日期：' + (data.info.zxdate || '');
         }
 
-        // ============================================================
-        //  撤销/重做
-        // ============================================================
+        // ---- 撤销/重做（带确认提示） ----
         function pushHistory() {
             undoStack.push(createSnapshot());
             if (undoStack.length > MAX_HISTORY) undoStack.shift();
@@ -1569,6 +1695,7 @@
 
         function undo() {
             if (!undoStack.length) return toast('暂无可撤销操作');
+            if (!confirm('⚠️ 确定要撤销上一步操作吗？\n\n撤销后可通过「重做」恢复。')) return;
             redoStack.push(createSnapshot());
             if (redoStack.length > MAX_HISTORY) redoStack.shift();
             const undoneData = undoStack[undoStack.length - 1];
@@ -1580,16 +1707,17 @@
             else if (diff < 0) desc += '（移除 ' + Math.abs(diff) + ' 位族人）';
             else desc += '（数据回滚）';
             data = undoStack.pop();
-            saveData(); // 会自动重建缓存
+            saveData();
             refreshView();
             saveHistory();
             updateUndoRedo();
             logAction('撤销', desc);
-            toast('已撤销');
+            toast('✅ 已撤销');
         }
 
         function redo() {
             if (!redoStack.length) return toast('暂无可重做操作');
+            if (!confirm('⚠️ 确定要重做上一步撤销的操作吗？\n\n重做后可通过「撤销」再次回退。')) return;
             undoStack.push(createSnapshot());
             if (undoStack.length > MAX_HISTORY) undoStack.shift();
             const redoneData = redoStack[redoStack.length - 1];
@@ -1606,16 +1734,15 @@
             saveHistory();
             updateUndoRedo();
             logAction('重做', desc);
-            toast('已重做');
+            toast('✅ 已重做');
         }
 
-        // ============================================================
-        //  展开/折叠
-        // ============================================================
+        // ---- 展开/折叠 ----
         function loadExpand() {
             try { expandState = JSON.parse(localStorage.getItem(EXPAND_KEY)) || {}; } catch (_) { expandState = {}; }
             data?.persons?.forEach(p => { if (expandState[p.meid] === undefined) expandState[p.meid] = getNodeDepth(p
                     .meid) < 3; });
+            updateAllExpandedFlag();
         }
 
         function saveExpand() { localStorage.setItem(EXPAND_KEY, JSON.stringify(expandState)); }
@@ -1630,29 +1757,71 @@
             expandState[id] = !expandState[id];
             saveExpand();
             refreshView();
+            updateAllExpandedFlag();
         }
 
-        function expandAll() {
-            data.persons.forEach(p => expandState[p.meid] = true);
+        function updateAllExpandedFlag() {
+            const all = data?.persons || [];
+            if (all.length === 0) { isAllExpanded = false; return; }
+            isAllExpanded = all.every(p => expandState[p.meid] !== false);
+            updateToggleButtonText();
+        }
+
+        function updateToggleButtonText() {
+            if (el.toggleExpandAllBtn) {
+                el.toggleExpandAllBtn.innerHTML = isAllExpanded ? '🔺 全部折叠' : '🔻 全部展开';
+            }
+        }
+
+        function toggleExpandAll() {
+            const all = data?.persons || [];
+            if (all.length === 0) return toast('暂无数据');
+            const newState = !isAllExpanded;
+            all.forEach(p => expandState[p.meid] = newState);
             saveExpand();
             refreshView();
-            toast('全部分支已展开');
+            updateAllExpandedFlag();
+            toast(newState ? '已全部展开' : '已全部折叠');
         }
 
-        function collapseAll() {
-            data.persons.forEach(p => expandState[p.meid] = false);
+        // ---- 展开一世（不记录日志） ----
+        function expandOneGeneration() {
+            const all = data?.persons || [];
+            if (all.length === 0) return toast('暂无数据');
+
+            const expandedSet = new Set();
+            all.forEach(p => {
+                if (expandState[p.meid] !== false) expandedSet.add(p.meid);
+            });
+
+            const toExpand = [];
+            all.forEach(p => {
+                if (expandState[p.meid] === false) {
+                    if (!p.upid) {
+                        toExpand.push(p.meid);
+                    } else {
+                        if (expandedSet.has(p.upid)) {
+                            toExpand.push(p.meid);
+                        }
+                    }
+                }
+            });
+
+            if (toExpand.length === 0) {
+                toast('没有可展开的下一层节点');
+                return;
+            }
+
+            toExpand.forEach(id => { expandState[id] = true; });
             saveExpand();
             refreshView();
-            toast('全部分支已折叠');
+            updateAllExpandedFlag();
+            toast('已展开 ' + toExpand.length + ' 个节点');
         }
 
-        // ============================================================
-        //  排行重算（修复：先重建缓存）
-        // ============================================================
+        // ---- 排行重算 ----
         function recalcAllPaihang() {
-            // 🔧 修复：确保使用最新数据
             rebuildCache();
-
             const parentIds = new Set(data.persons.filter(p => p.upid && p.upgx !== '配').map(p => p.upid));
             parentIds.forEach(pid => {
                 const kids = getChildren(pid);
@@ -1663,30 +1832,29 @@
                 sons.forEach((s, i) => s.paihang = String(i + 1));
                 dau.forEach((d, i) => d.paihang = String(i + 1));
             });
-            // 不在这里保存，由调用者决定
         }
 
-        // ============================================================
-        //  搜索
-        // ============================================================
+        // ---- 搜索（记录日志，防重复） ----
         function onSearch() {
             clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => { refreshView(); }, 200);
+            searchTimer = setTimeout(() => {
+                const keyword = el.search.value.trim();
+                if (keyword && keyword !== lastSearchKeyword) {
+                    lastSearchKeyword = keyword;
+                    logAction('搜索', '关键词：' + keyword);
+                }
+                refreshView();
+            }, 200);
         }
 
         function clearSearch() {
-            const listContainer = el.treeWrap;
-            const savedScrollTop = listContainer ? listContainer.scrollTop : 0;
             el.search.value = '';
+            lastSearchKeyword = '';
             refreshView();
-            if (listContainer) {
-                listContainer.scrollTop = savedScrollTop;
-            }
+            toast('已清空搜索');
         }
 
-        // ============================================================
-        //  母ID下拉
-        // ============================================================
+        // ---- 母ID下拉 ----
         function updateMuidSelect(upid, current) {
             const sel = el.fMuidSelect;
             sel.innerHTML = '<option value="">— 无 —</option>';
@@ -1701,9 +1869,7 @@
             if (current && sel.querySelector('option[value="' + current + '"]')) sel.value = current;
         }
 
-        // ============================================================
-        //  弹窗控制（不变）
-        // ============================================================
+        // ---- 弹窗控制 ----
         function openModal() { el.modal.classList.add('active');
             document.body.style.overflow = 'hidden'; }
 
@@ -1750,9 +1916,7 @@
             el.fPaihang.placeholder = this.value === '配' ? '配偶' : '填写排行数字';
         });
 
-        // ============================================================
-        //  统计仪表板（不变）
-        // ============================================================
+        // ---- 统计 ----
         function renderStats() {
             const container = el.statsContent;
             if (!data?.persons?.length) {
@@ -1794,9 +1958,7 @@
             container.innerHTML = html;
         }
 
-        // ============================================================
-        //  日志渲染（不变）
-        // ============================================================
+        // ---- 日志 ----
         function renderLogs() {
             const logs = getLogs();
             if (!logs.length) { el.logList.innerHTML = '<div class="log-empty">暂无操作记录</div>'; return; }
@@ -1813,9 +1975,7 @@
             logAction('清空日志', '手动清空了所有事件日志');
         }
 
-        // ============================================================
-        //  新增/编辑节点
-        // ============================================================
+        // ---- 新增/编辑/删除节点 ----
         function openAddNode(upid) {
             el.modalTitle.textContent = '➕ 添加下级族人';
             el.editMeid.value = '';
@@ -1928,9 +2088,6 @@
             }
         }
 
-        // ============================================================
-        //  删除节点
-        // ============================================================
         function deleteNodeAndChildren(id) {
             getChildren(id).forEach(c => deleteNodeAndChildren(c.meid));
             data.persons = data.persons.filter(p => p.meid !== id);
@@ -1955,9 +2112,7 @@
             closeGraphMenu();
         }
 
-        // ============================================================
-        //  支系信息保存
-        // ============================================================
+        // ---- 支系信息 ----
         function saveInfo() {
             pushHistory();
             const oldName = data.info.zxming;
@@ -1982,9 +2137,7 @@
             closeInfo();
         }
 
-        // ============================================================
-        //  重置
-        // ============================================================
+        // ---- 重置 ----
         function resetAll() {
             if (!confirm('重置将清空全部族谱记录！')) return;
             if (!confirm('确认彻底清空，仅保留空白始祖？')) return;
@@ -1998,9 +2151,7 @@
             toast('族谱已重置');
         }
 
-        // ============================================================
-        //  导出/导入
-        // ============================================================
+        // ---- 导出/导入 ----
         function getExportFileName(ext) {
             const name = data.info.zxming || '某某房';
             const date = new Date().toISOString().slice(0, 10);
@@ -2029,20 +2180,16 @@
             } catch (e) { toast('导出失败：' + e.message); }
         }
 
-        // 🔧 修复：遍历所有根节点，并增加空检查
         function exportCSV() {
             closeShare();
             try {
                 const roots = findRoots();
                 if (!roots.length) return toast('暂无族谱数据');
-
                 const rows = [
                     ['ID', '谱名', '字号', '世代', '关系', '父ID', '母ID', '排行', '籍贯', '生辰', '逝日', '葬地', '电话', '简介']
                     .join(',')
                 ];
                 const sorted = [];
-
-                // 遍历所有根节点
                 roots.forEach(root => {
                     (function collect(p) {
                         sorted.push(p);
@@ -2054,7 +2201,6 @@
                         [...sons, ...dau, ...ch.filter(c => c.upgx === '配')].forEach(c => collect(c));
                     })(root);
                 });
-
                 sorted.forEach(p => {
                     const row = [p.meid, p.ming, p.zihao, p.shidai, p.upgx, p.upid, p.muid, p.paihang, p.jiguan, p
                         .shengri, p.mori, p.zangdi, p.lxfs, p.jianjie
@@ -2145,7 +2291,6 @@
             } catch (e) { toast('TXT 导出失败：' + e.message); }
         }
 
-        // 🔧 修复：导入后重建缓存并重算排行
         function importJSON(input) {
             const file = input.files[0];
             if (!file) return;
@@ -2159,9 +2304,7 @@
                     pushHistory();
                     data = parsed;
                     if (!data.info.zxdate) data.info.zxdate = new Date().toLocaleDateString();
-                    // 补全字段
                     data.persons.forEach(p => normalizePersonFields(p));
-                    // 重建缓存并重算排行
                     rebuildCache();
                     recalcAllPaihang();
                     saveData();
@@ -2178,9 +2321,7 @@
             input.value = '';
         }
 
-        // ============================================================
-        //  视图切换
-        // ============================================================
+        // ---- 视图切换 ----
         function switchView(view) {
             if (view === currentView) return;
             if (view === 'list') {
@@ -2214,18 +2355,25 @@
             }
         }
 
-        // ============================================================
-        //  列表视图
-        // ============================================================
+        // ---- 列表视图 ----
         function renderList() {
-            const wrap = el.treeWrap;
+            const wrap = el.treeRoot;
             const keyword = el.search.value.trim();
-            if (!data.persons.length) { wrap.innerHTML = '<div class="empty-tip">暂无族谱数据，请添加始祖</div>'; return; }
+            if (!data.persons.length) {
+                wrap.innerHTML = '';
+                el.treeEmpty.style.display = 'block';
+                return;
+            }
             const roots = findRoots();
-            if (!roots.length) { wrap.innerHTML = '<div class="empty-tip">未检测到始祖根节点</div>'; return; }
+            if (!roots.length) {
+                wrap.innerHTML = '';
+                el.treeEmpty.style.display = 'block';
+                return;
+            }
+            el.treeEmpty.style.display = 'none';
             const showSet = getAllMatchPersons(keyword);
             let html = roots.map(r => renderNode(r, keyword, showSet, 0)).join('');
-            wrap.innerHTML = html || '<div class="empty-tip">未检索到匹配族人</div>';
+            wrap.innerHTML = html || '';
         }
 
         function renderNode(person, keyword, showSet, depth) {
@@ -2237,58 +2385,74 @@
                 .paihang) || 999));
             const spouses = children.filter(c => c.upgx === '配');
             const sorted = [...sons, ...dau, ...spouses];
-            const gx = person.upgx || '子';
-            const isRoot = !person.upid;
-            let rowClass = 'node-row';
-            let nameClass = 'node-name';
-            if (gx === '子') { rowClass += ' son';
-                nameClass += ' son-name'; } else if (gx === '女') { rowClass += ' dau';
-                nameClass += ' dau-name'; } else if (gx === '配') { rowClass += ' spouse';
-                nameClass += ' spouse-name'; }
-            if (isRoot) nameClass += ' root-name';
-
-            const showName = highlightName(person.ming, keyword);
-            const showZihao = person.zihao ? '【' + highlightName(person.zihao, keyword) + '】' : '';
+            const hasChildren = sorted.length > 0;
             const expanded = isExpanded(person.meid, keyword, showSet);
-            const hasChild = sorted.length > 0;
 
-            let html = '<div class="tree-node">';
-            html += '<div class="' + rowClass + '">';
-            html += '<span class="node-tag">';
-            html += '<span class="' + nameClass + '">' + showName + showZihao + '</span>';
-            html += '<span class="node-ph">' + getRankTitle(person) + '</span>';
-            html += '<span class="node-desc">' + getRelationDesc(person) + '</span>';
-            html += '</span>';
-            html += '<span class="node-actions">';
-            if (hasChild && gx !== '配') {
-                html += '<span class="toggle-indicator" onclick="toggleExpand(\'' + person.meid +
-                    '\')" title="展开/折叠">' + (expanded ? '▼' : '▶') + '</span>';
-            }
-            if (gx !== '配') {
-                html += '<button class="btn-add" onclick="openAddNode(\'' + person.meid +
-                    '\')" title="添加子女/配偶">➕</button>';
-            }
-            html += '<button class="btn-edit" onclick="openEditNode(\'' + person.meid + '\')" title="编辑">✏️</button>';
-            html += '<button class="btn-del" onclick="deleteNode(\'' + person.meid + '\')" title="删除">🗑</button>';
-            html += '</span></div>';
+            const gender = person.upgx === '子' ? 'male' : person.upgx === '女' ? 'female' : 'spouse';
+            const isAnc = !person.upid || !getPerson(person.upid);
+            const highlight = keyword && showSet && showSet.has(person.meid) &&
+                (person.ming.includes(keyword) || person.zihao.includes(keyword));
 
-            if (hasChild && expanded) {
-                html += '<div class="children-wrap">' + sorted.map(c => renderNode(c, keyword, showSet, depth + 1))
-                    .join('') + '</div>';
+            let labelClass = 'node-label';
+            labelClass += ' gender-' + gender;
+            if (isAnc) labelClass += ' is-ancestor';
+            if (highlight) labelClass += ' highlight';
+
+            const genderLabel = gender === 'male' ? '♂' : gender === 'female' ? '♀' : '⚤';
+            const rankTitle = getRankTitle(person);
+            const orderLabel = rankTitle ? ' · ' + rankTitle : '';
+
+            let toggleHtml = '';
+            if (hasChildren) {
+                toggleHtml = `<button class="toggle" data-meid="${person.meid}" onclick="toggleExpand('${person.meid}')">${expanded ? '▾' : '▸'}</button>`;
+            } else {
+                toggleHtml = `<span class="toggle empty">·</span>`;
             }
-            html += '</div>';
-            return html;
+
+            const nameHtml = highlightName(person.ming, keyword);
+            const zihaoHtml = person.zihao ? '（' + highlightName(person.zihao, keyword) + '）' : '';
+
+            let actionsHtml = '';
+            if (person.upgx === '子') {
+                actionsHtml += `<button class="btn" onclick="openAddNode('${person.meid}')" title="添加子女">➕</button>`;
+            }
+            actionsHtml += `<button class="btn" onclick="openEditNode('${person.meid}')" title="编辑">✏️</button>`;
+            actionsHtml += `<button class="btn btn-danger" onclick="deleteNode('${person.meid}')" title="删除">🗑</button>`;
+
+            let childrenHtml = '';
+            if (hasChildren && expanded) {
+                childrenHtml = `<ul class="tree-children">${sorted.map(c => renderNode(c, keyword, showSet, depth+1)).join('')}</ul>`;
+            } else if (hasChildren && !expanded) {
+                childrenHtml =
+                    `<ul class="tree-children collapsed">${sorted.map(c => renderNode(c, keyword, showSet, depth+1)).join('')}</ul>`;
+            }
+
+            return `
+                            <li>
+                                <div class="tree-node" data-meid="${person.meid}">
+                                    ${toggleHtml}
+                                    <span class="${labelClass}">
+                                        <span class="name">${genderLabel} ${nameHtml}</span>
+                                        ${zihaoHtml ? `<span class="meta">${zihaoHtml}</span>` : ''}
+                                        <span class="meta">世${person.shidai || '?'}${orderLabel}</span>
+                                        ${isAnc ? '<span class="badge">始祖</span>' : ''}
+                                    </span>
+                                    <span class="node-actions">
+                                        ${actionsHtml}
+                                    </span>
+                                </div>
+                                ${childrenHtml}
+                            </li>
+                        `;
         }
 
         function highlightName(name, keyword) {
-            if (!keyword) return name;
+            if (!keyword || !name) return name;
             const regex = new RegExp(keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
             return name.replace(regex, match => `<span class="name-highlight">${match}</span>`);
         }
 
-        // ============================================================
-        //  图形视图
-        // ============================================================
+        // ---- 图形视图 ----
         function buildTreeData(keyword) {
             const roots = findRoots();
             if (!roots.length) return null;
@@ -2346,7 +2510,6 @@
                 collapsed,
                 children: sorted.map(c => buildNode(c, keyword, showSet)).filter(Boolean),
                 isMatch: isDirect,
-                inBranch: highlight
             };
         }
 
@@ -2354,7 +2517,7 @@
             const container = el.chart;
             const keyword = el.search.value.trim();
             const treeData = buildTreeData(keyword);
-            const infoDisplay = document.getElementById('nodeInfoDisplay');
+            const infoDisplay = el.nodeInfoDisplay;
 
             if (!treeData || !treeData.children?.length) {
                 if (chart) {
@@ -2425,11 +2588,9 @@
             setTimeout(() => { if (chart) chart.resize(); }, 50);
         }
 
-        // ============================================================
-        //  图表事件绑定
-        // ============================================================
+        // ---- 图表事件 ----
         function bindChartEvents(chart) {
-            const infoDisplay = document.getElementById('nodeInfoDisplay');
+            const infoDisplay = el.nodeInfoDisplay;
 
             chart.off('dblclick');
             chart.off('click');
@@ -2497,24 +2658,25 @@
             });
         }
 
-        // ============================================================
-        //  图形菜单
-        // ============================================================
+        // ---- 图形菜单 ----
         function showGraphMenu(x, y, person) {
             const menu = el.gMenu;
-            el.gMenuTitle.textContent = '操作';
-            el.gMenuAdd.style.display = person?.upgx === '配' ? 'none' : 'block';
+            el.gMenuTitle.textContent = '操作 · ' + (person ? person.ming : '');
+            el.gMenuAdd.style.display = (person?.upgx === '子') ? 'block' : 'none';
+
             const children = person ? getChildren(person.meid) : [];
+            const toggleBtn = el.gMenuToggle;
             if (!children.length) {
-                el.gMenuToggle.style.opacity = '0.5';
-                el.gMenuToggle.style.pointerEvents = 'none';
-                el.gMenuToggle.innerHTML = '<span class="mi-icon">⚪</span> 无子嗣';
+                toggleBtn.style.opacity = '0.5';
+                toggleBtn.style.pointerEvents = 'none';
+                toggleBtn.innerHTML = '<span class="mi-icon">⚪</span> 无子嗣';
             } else {
-                el.gMenuToggle.style.opacity = '1';
-                el.gMenuToggle.style.pointerEvents = 'auto';
+                toggleBtn.style.opacity = '1';
+                toggleBtn.style.pointerEvents = 'auto';
                 const exp = expandState[person.meid] !== false;
-                el.gMenuToggle.innerHTML = '<span class="mi-icon">' + (exp ? '▼' : '▶') + '</span> 展开 / 折叠';
+                toggleBtn.innerHTML = '<span class="mi-icon">' + (exp ? '▼' : '▶') + '</span> 展开 / 折叠';
             }
+
             let left = x + 20,
                 top = y;
             const w = 200,
@@ -2574,18 +2736,15 @@
                 el.search.focus(); }
         });
 
-        // ============================================================
-        //  统一刷新
-        // ============================================================
+        // ---- 刷新 ----
         function refreshView() {
             rebuildCache();
             if (currentView === 'list') renderList();
             else renderGraph();
+            updateAllExpandedFlag();
         }
 
-        // ============================================================
-        //  Toast
-        // ============================================================
+        // ---- Toast ----
         function toast(msg) {
             const el2 = el.toast;
             el2.textContent = msg;
@@ -2594,9 +2753,7 @@
             toastTimer = setTimeout(() => el2.classList.remove('show'), 2800);
         }
 
-        // ============================================================
-        //  启动
-        // ============================================================
+        // ---- 启动 ----
         document.addEventListener('DOMContentLoaded', function() {
             loadData();
             switchView('list');
