@@ -200,12 +200,14 @@
         .toolbar .center-group .btn-fold:hover {
             background: rgba(200, 180, 160, 0.5);
         }
-        .toolbar .center-group .btn-expand-one {
-            background: rgba(160, 190, 210, 0.3);
-            border-color: rgba(120, 160, 190, 0.3);
+        .toolbar .center-group .btn-reset {
+            color: #b83030;
+            border-color: rgba(200, 80, 60, 0.3);
+            background: rgba(255, 240, 235, 0.6);
         }
-        .toolbar .center-group .btn-expand-one:hover {
-            background: rgba(160, 190, 210, 0.5);
+        .toolbar .center-group .btn-reset:hover {
+            background: rgba(200, 80, 60, 0.15);
+            border-color: rgba(200, 80, 60, 0.5);
         }
         .toolbar .center-group .btn-undo {
             color: #6342d1;
@@ -350,6 +352,43 @@
             color: #b0a090;
             padding: 60px 0;
             font-size: 16px;
+        }
+
+        /* ===== 聚焦横幅 ===== */
+        .focus-banner {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 14px;
+            margin-bottom: 10px;
+            background: #fff8e6;
+            border: 1px solid #e8d9a8;
+            border-left: 4px solid #d4a820;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #7a5a10;
+            line-height: 1.5;
+        }
+        .focus-banner.show {
+            display: flex;
+        }
+        .focus-banner .fb-text {
+            flex: 1;
+            min-width: 0;
+        }
+        .focus-banner .fb-exit {
+            padding: 3px 12px;
+            border: 1px solid #d4a820;
+            background: #fff;
+            color: #7a5a10;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            white-space: nowrap;
+            transition: background 0.2s ease;
+        }
+        .focus-banner .fb-exit:hover {
+            background: #fdf3d8;
         }
 
         .node-info-display {
@@ -536,6 +575,9 @@
         }
         .tree-node .node-label.highlight .name {
             color: #5a3a10;
+        }
+        .tree-node .node-label.is-focused {
+            box-shadow: inset 0 0 0 2px #d4a820;
         }
 
         .name-highlight {
@@ -830,7 +872,7 @@
             background: #f0ebe6;
         }
 
-        /* ===== 关于（适中版） ===== */
+        /* ===== 关于 ===== */
         .about-text {
             line-height: 1.7;
             color: #2c3a35;
@@ -914,7 +956,7 @@
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
             padding: 6px 0;
             z-index: 1100;
-            min-width: 180px;
+            min-width: 190px;
             font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
             border: 1px solid rgba(0, 0, 0, 0.08);
             animation: menuFadeIn 0.18s ease;
@@ -1020,7 +1062,6 @@
             background: #fff5f5;
         }
 
-
         /* ===== 触摸设备优化 ===== */
         @media (hover: none) and (pointer: coarse) {
             .tree-node .node-actions {
@@ -1105,7 +1146,7 @@
                 min-height: 50px;
             }
             #graphMenu {
-                min-width: 150px;
+                min-width: 160px;
             }
             #graphMenu .menu-item {
                 padding: 8px 14px;
@@ -1192,7 +1233,7 @@
                 min-height: 44px;
             }
             #graphMenu {
-                min-width: 130px;
+                min-width: 140px;
             }
             #graphMenu .menu-item {
                 padding: 7px 12px;
@@ -1243,6 +1284,10 @@
                 padding-left: 10px;
                 margin-left: 4px;
             }
+            .focus-banner {
+                font-size: 12px;
+                padding: 6px 10px;
+            }
         }
     </style>
 </head>
@@ -1257,7 +1302,6 @@
                 <button onclick="openShare()" class="btn-share" title="备份/导出" aria-label="备份导出族谱数据">📤 备份/导出</button>
                 <button onclick="openLog()" class="btn-log" title="日志" aria-label="打开事件日志">🕒 日志</button>
                 <button onclick="openStats()" class="btn-stats" title="统计" aria-label="打开统计仪表板">📊 统计</button>
-                <button onclick="resetAll()" class="btn-danger" title="重置" aria-label="重置所有族谱数据">↺ 重置</button>
                 <button onclick="openAbout()" class="btn-about" title="关于" aria-label="关于本工具">ℹ️ 关于</button>
             </div>
         </header>
@@ -1273,10 +1317,10 @@
             </div>
 
             <div class="center-group">
+                <button id="btnReset" onclick="resetAll()" class="btn-reset" title="重置" aria-label="重置所有族谱数据">↺ 重置</button>
                 <button id="btnUndo" onclick="undo()" class="btn-undo" title="撤销" aria-label="撤销上一步操作">↩ 撤销</button>
                 <button id="btnRedo" onclick="redo()" class="btn-redo" title="重做" aria-label="重做上一步撤销的操作">↪ 重做</button>
                 <button onclick="toggleExpandAll()" class="btn-fold" id="toggleExpandAllBtn" aria-label="全部展开或折叠">🔻 全部展开</button>
-                <button onclick="expandOneGeneration()" class="btn-expand-one" title="展开下一层" aria-label="展开下一层节点">▼ 展开一世</button>
             </div>
 
             <div class="right-group">
@@ -1289,6 +1333,12 @@
 
         <!-- 视图 -->
         <div class="view-container">
+            <!-- 聚焦横幅 -->
+            <div class="focus-banner" id="focusBanner">
+                <span class="fb-text"></span>
+                <button class="fb-exit" onclick="clearFocus()">✖ 退出聚焦</button>
+            </div>
+
             <div class="list-view active" id="listView">
                 <ul class="tree-root" id="treeRoot"></ul>
                 <div id="treeEmpty" class="empty-tip" style="display:none;">🌱 暂无族人，请添加始祖</div>
@@ -1327,7 +1377,7 @@
                     </div>
                 </div>
                 <div>
-                    <label>世代 <span style="font-size:12px;color:#888;font-weight:400;">（系统自动计算）</span></label>
+                    <label>世代 <span style="font-size:12px;color:#888;font-weight:400;">（自动计算）</span></label>
                     <input type="number" id="fShidai" value="1" min="1" readonly style="background:#f5f5f5;color:#555;cursor:not-allowed;" />
                 </div>
             </div>
@@ -1390,11 +1440,11 @@
         </div>
     </div>
 
-    <!-- ===== 关于弹窗（适中版） ===== -->
+    <!-- ===== 关于弹窗 ===== -->
     <div class="modal-mask" id="aboutModalMask">
         <div class="modal-box">
             <div class="about-text">
-                <h2>ℹ️ 关于本族谱工具 <span style="font-size:0.75em;opacity:0.6;">V10.0</span></h2>
+                <h2>ℹ️ 关于本族谱工具 <span style="font-size:0.75em;opacity:0.6;">V10.8</span></h2>
 
                 <p><strong>💾 数据存储：</strong>纯本地网页，无需联网，数据保存在浏览器 localStorage（本地存储空间）中。<br />
                 <span style="color:#c0392b;font-weight:500;">⚠️ 请定期使用“备份/导出”保存 JSON 文件，避免丢失。</span></p>
@@ -1410,9 +1460,19 @@
 
                 <hr style="border:0;border-top:1px solid #eee;margin:10px 0;" />
 
+                <p><strong>🎯 聚焦模式：</strong></p>
+                <p>点击任意族人后的 <strong>🎯</strong> 按钮，或导图菜单中的“聚焦此分支”，列表和导图都只显示该分支的祖先与后代，其他分支自动隐藏。顶部出现金色横幅，点“退出聚焦”即可恢复全貌，特别适合专注整理某一房支。</p>
+
+                <hr style="border:0;border-top:1px solid #eee;margin:10px 0;" />
+
+                <p><strong>↺ 重置 / ↩ 撤销 / ↪ 重做：</strong></p>
+                <p>工具条提供重置、撤销、重做按钮。撤销 / 重做带确认提示，可回退或恢复最近 10 步增删改、支系信息修改、重置、导入等操作。键盘快捷键：Ctrl+Z 撤销，Ctrl+Y 重做。</p>
+
+                <hr style="border:0;border-top:1px solid #eee;margin:10px 0;" />
+
                 <p><strong>⚙️ 核心功能：</strong></p>
                 <p>1. 树形录入始祖、子女、配偶，支持字号、籍贯、生辰、葬地、生平备注；<br />
-                2. 撤销 / 重做（带确认提示）、一键展开 / 折叠切换、逐层展开；<br />
+                2. 重置、撤销 / 重做（带确认提示）、一键展开 / 折叠切换；<br />
                 3. 四种导出：JSON 完整备份、CSV 表格、传统 TXT 世系、PDF（打印）；<br />
                 4. 导入 JSON 文件完整恢复全部族人数据；<br />
                 5. 统计仪表板：总人数、世代分布、平均子女数、最大深度等；<br />
@@ -1441,6 +1501,7 @@
     <div id="graphMenu">
         <div class="menu-header"><span id="gMenuTitle">操作</span><span class="menu-close" onclick="closeGraphMenu()">✕</span></div>
         <button class="menu-item" id="gMenuAdd" onclick="gAdd()"><span class="mi-icon">➕</span> 添加子女 / 配偶</button>
+        <button class="menu-item" id="gMenuFocus" onclick="gFocus()"><span class="mi-icon">🎯</span> 聚焦此分支</button>
         <button class="menu-item" id="gMenuToggle" onclick="gToggle()"><span class="mi-icon">▶</span> 展开 / 折叠</button>
         <button class="menu-item" id="gMenuEdit" onclick="gEdit()"><span class="mi-icon">✏️</span> 编辑</button>
         <div class="menu-divider"></div>
@@ -1480,6 +1541,9 @@
         let searchIndex = new Map();
         let isAllExpanded = false;
 
+        // 聚焦状态
+        let focusMeid = null;
+
         const $ = id => document.getElementById(id);
         const el = {
             treeRoot: $('treeRoot'),
@@ -1518,6 +1582,7 @@
             fZxdate: $('fZxdate'),
             fBeizhu: $('fBeizhu'),
             modalTitle: $('modalTitle'),
+            btnReset: $('btnReset'),
             btnUndo: $('btnUndo'),
             btnRedo: $('btnRedo'),
             viewList: $('viewListBtn'),
@@ -1528,6 +1593,7 @@
             gMenuAdd: $('gMenuAdd'),
             nodeInfoDisplay: $('nodeInfoDisplay'),
             toggleExpandAllBtn: $('toggleExpandAllBtn'),
+            focusBanner: $('focusBanner'),
         };
 
         const getPerson = id => data.persons.find(p => p.meid === id);
@@ -1537,7 +1603,6 @@
             return arr ? arr.slice() : [];
         }
 
-        
         function sortChildren(children) {
             const sons = children.filter(c => c.upgx === '子')
                 .sort((a, b) => (parseInt(a.paihang) || 999) - (parseInt(b.paihang) || 999));
@@ -1547,7 +1612,7 @@
             return [...sons, ...dau, ...spouses];
         }
 
-function rebuildCache() {
+        function rebuildCache() {
             if (!data || !data.persons) return;
             const map = new Map();
             data.persons.forEach(p => {
@@ -1617,18 +1682,15 @@ function rebuildCache() {
             return 'p' + i;
         }
 
-        // 从日期字符串中提取年份（支持中文数字和数字）
+        // 从日期字符串中提取年份
         function extractYear(dateStr) {
             if (!dateStr) return null;
-            // 尝试匹配阿拉伯数字年份
             const match = dateStr.match(/(\d{4})/);
             if (match) return parseInt(match[1], 10);
-            // 尝试匹配中文数字年份
             const cnNumMap = {
                 '零': 0, '一': 1, '二': 2, '三': 3, '四': 4,
                 '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10
             };
-            // 匹配 "一九九二年" 这种格式
             const cnYearMatch = dateStr.match(/(九|八|七|六|五|四|三|二|一|零)(九|八|七|六|五|四|三|二|一|零)(九|八|七|六|五|四|三|二|一|零)(年)/);
             if (cnYearMatch) {
                 let year = 0;
@@ -1741,7 +1803,7 @@ function rebuildCache() {
             return p;
         }
 
-        // ---- IndexedDB 存储支持（大容量后备） ----
+        // ---- IndexedDB 备用存储 ----
         function openIDB() {
             return new Promise((resolve, reject) => {
                 try {
@@ -1755,7 +1817,6 @@ function rebuildCache() {
                     request.onsuccess = function(e) { resolve(e.target.result); };
                     request.onerror = function(e) { reject(e.target.error); };
                 } catch (err) {
-                    console.warn('[族谱] IndexedDB 不可用，使用 localStorage 后备:', err.message);
                     reject(err);
                 }
             });
@@ -1772,7 +1833,6 @@ function rebuildCache() {
                     tx.onerror = () => reject(tx.error);
                 });
             } catch (err) {
-                console.warn('[族谱] IndexedDB 写入失败，回退到 localStorage:', err.message);
                 localStorage.setItem(STORAGE_KEY + '_' + key, JSON.stringify(value));
             }
         }
@@ -1788,7 +1848,6 @@ function rebuildCache() {
                     request.onerror = () => reject(request.error);
                 });
             } catch (err) {
-                console.warn('[族谱] IndexedDB 读取失败，回退到 localStorage:', err.message);
                 const raw = localStorage.getItem(STORAGE_KEY + '_' + key);
                 return raw ? JSON.parse(raw) : null;
             }
@@ -1830,13 +1889,12 @@ function rebuildCache() {
         }
 
         // ============================================================
-        // ★★★ 核心新增：强制自动重算所有世代 ★★★
+        //  强制自动重算所有世代
         // ============================================================
         function recalculateAllShidai() {
             const persons = data.persons;
             if (!persons || persons.length === 0) return;
 
-            // 1. 构建父子映射
             const childrenMap = new Map();
             persons.forEach(p => {
                 if (p.upid) {
@@ -1845,31 +1903,25 @@ function rebuildCache() {
                 }
             });
 
-            // 2. 找所有根节点（无父节点，或父节点不在数据中）
             const allIds = new Set(persons.map(p => p.meid));
             const roots = persons.filter(p => !p.upid || !allIds.has(p.upid));
 
-            // 3. 递归遍历设置世代：配偶同世，子女+1（增加深度限制防循环）
-            const MAX_DEPTH = 100; // 最大深度限制，防止循环引用导致栈溢出
+            const MAX_DEPTH = 100;
             function traverse(node, val) {
-                if (val > MAX_DEPTH) {
-                    console.warn('[族谱] 检测到可能的循环引用，节点：' + node.meid + '，深度：' + val);
-                    return;
-                }
+                if (val > MAX_DEPTH) return;
                 node.shidai = val;
                 const children = childrenMap.get(node.meid) || [];
                 children.forEach(child => {
                     if (child.upgx === '配') {
-                        traverse(child, val); // 配偶与丈夫同世
+                        traverse(child, val);
                     } else {
-                        traverse(child, val + 1); // 子女为下一世
+                        traverse(child, val + 1);
                     }
                 });
             }
 
             roots.forEach(root => traverse(root, 1));
 
-            // 4. 处理孤立节点（如因数据错误导致未被遍历的）
             const visited = new Set();
             function markVisited(node) {
                 visited.add(node.meid);
@@ -1878,12 +1930,12 @@ function rebuildCache() {
             roots.forEach(r => markVisited(r));
             persons.forEach(p => {
                 if (!visited.has(p.meid)) {
-                    p.shidai = 1; // 孤立节点默认为第1世
+                    p.shidai = 1;
                 }
             });
         }
 
-        // ---- 撤销/重做 ----
+        // ---- 撤销 / 重做 ----
         function pushHistory() {
             undoStack.push(createSnapshot());
             if (undoStack.length > MAX_HISTORY) undoStack.shift();
@@ -1899,17 +1951,21 @@ function rebuildCache() {
         function loadHistory() {
             try {
                 const raw = localStorage.getItem(HISTORY_KEY);
-                if (raw) { const h = JSON.parse(raw);
+                if (raw) {
+                    const h = JSON.parse(raw);
                     undoStack = h.undoStack || [];
-                    redoStack = h.redoStack || []; }
-            } catch (_) { undoStack = [];
-                redoStack = []; }
+                    redoStack = h.redoStack || [];
+                }
+            } catch (_) {
+                undoStack = [];
+                redoStack = [];
+            }
             updateUndoRedo();
         }
 
         function updateUndoRedo() {
-            el.btnUndo.disabled = undoStack.length === 0;
-            el.btnRedo.disabled = redoStack.length === 0;
+            if (el.btnUndo) el.btnUndo.disabled = undoStack.length === 0;
+            if (el.btnRedo) el.btnRedo.disabled = redoStack.length === 0;
         }
 
         function undo() {
@@ -1926,6 +1982,7 @@ function rebuildCache() {
             else if (diff < 0) desc += '（移除 ' + Math.abs(diff) + ' 位族人）';
             else desc += '（数据回滚）';
             data = undoStack.pop();
+            if (focusMeid && !getPerson(focusMeid)) focusMeid = null;
             saveData();
             refreshView();
             saveHistory();
@@ -1948,6 +2005,7 @@ function rebuildCache() {
             else if (diff < 0) desc += '（移除 ' + Math.abs(diff) + ' 位族人）';
             else desc += '（数据回滚）';
             data = redoStack.pop();
+            if (focusMeid && !getPerson(focusMeid)) focusMeid = null;
             saveData();
             refreshView();
             saveHistory();
@@ -2003,40 +2061,6 @@ function rebuildCache() {
             toast(newState ? '已全部展开' : '已全部折叠');
         }
 
-        function expandOneGeneration() {
-            const all = data?.persons || [];
-            if (all.length === 0) return toast('暂无数据');
-
-            const expandedSet = new Set();
-            all.forEach(p => {
-                if (expandState[p.meid] !== false) expandedSet.add(p.meid);
-            });
-
-            const toExpand = [];
-            all.forEach(p => {
-                if (expandState[p.meid] === false) {
-                    if (!p.upid) {
-                        toExpand.push(p.meid);
-                    } else {
-                        if (expandedSet.has(p.upid)) {
-                            toExpand.push(p.meid);
-                        }
-                    }
-                }
-            });
-
-            if (toExpand.length === 0) {
-                toast('没有可展开的下一层节点');
-                return;
-            }
-
-            toExpand.forEach(id => { expandState[id] = true; });
-            saveExpand();
-            refreshView();
-            updateAllExpandedFlag();
-            toast('已展开 ' + toExpand.length + ' 个节点');
-        }
-
         // ---- 排行重算 ----
         function recalcAllPaihang() {
             rebuildCache();
@@ -2068,9 +2092,7 @@ function rebuildCache() {
                                 changed = true;
                             }
                         }
-                        if (changed) {
-                            saveExpand();
-                        }
+                        if (changed) saveExpand();
                     }
                 }
                 refreshView();
@@ -2082,6 +2104,63 @@ function rebuildCache() {
             lastSearchKeyword = '';
             refreshView();
             toast('已清空搜索');
+        }
+
+        // ============================================================
+        //  聚焦模式
+        // ============================================================
+        function getFocusSet() {
+            if (!focusMeid) return null;
+            const p = getPerson(focusMeid);
+            if (!p) { focusMeid = null; return null; }
+            const set = new Set();
+            let cur = p;
+            while (cur) {
+                set.add(cur.meid);
+                cur = getPerson(cur.upid);
+            }
+            (function collect(id) {
+                getChildren(id).forEach(c => {
+                    set.add(c.meid);
+                    collect(c.meid);
+                });
+            })(p.meid);
+            return set;
+        }
+
+        function focusOnNode(id) {
+            const p = getPerson(id);
+            if (!p) return;
+            focusMeid = id;
+            let cur = p;
+            while (cur) {
+                expandState[cur.meid] = true;
+                cur = getPerson(cur.upid);
+            }
+            expandState[id] = true;
+            saveExpand();
+            updateFocusUI();
+            refreshView();
+            toast('🎯 已聚焦：' + p.ming + '（其他分支已隐藏）');
+        }
+
+        function clearFocus() {
+            focusMeid = null;
+            updateFocusUI();
+            refreshView();
+            toast('已退出聚焦模式');
+        }
+
+        function updateFocusUI() {
+            if (!el.focusBanner) return;
+            if (focusMeid) {
+                const p = getPerson(focusMeid);
+                el.focusBanner.classList.add('show');
+                const txt = el.focusBanner.querySelector('.fb-text');
+                if (txt) txt.innerHTML = '🎯 聚焦中：<b>' + (p ? p.ming : '（已删除）') + '</b> —— 仅显示该分支的祖先与后代';
+            } else {
+                el.focusBanner.classList.remove('show');
+            }
         }
 
         // ---- 母ID下拉 ----
@@ -2099,7 +2178,7 @@ function rebuildCache() {
             if (current && sel.querySelector('option[value="' + current + '"]')) sel.value = current;
         }
 
-        // ---- 本房排行控件辅助 ----
+        // ---- 本房排行控件 ----
         function setPaihangMode(isSpouse, value) {
             const input = el.fPaihangInput;
             const select = el.fPaihangSelect;
@@ -2126,7 +2205,6 @@ function rebuildCache() {
             return input.value.trim();
         }
 
-        // ---- 世代显示预览（UI辅助） ----
         function updateShidaiDisplay() {
             const upid = el.fUpid.value.trim();
             const upgx = el.fUpgx.value;
@@ -2180,7 +2258,6 @@ function rebuildCache() {
         function closeLog() { el.logModal.classList.remove('active'); }
         el.logModal.addEventListener('click', e => { if (e.target === el.logModal) closeLog(); });
 
-        // 关系切换：影响世代显示和本房排行控件
         el.fUpgx.addEventListener('change', function() {
             const upid = el.fUpid.value.trim();
             if (upid) {
@@ -2195,7 +2272,6 @@ function rebuildCache() {
             el.fPaihangInput.placeholder = isSpouse ? '' : '填写排行数字';
         });
 
-        // 父ID变化时更新世代显示
         el.fUpid.addEventListener('change', updateShidaiDisplay);
 
         // ---- 新增/编辑/删除节点 ----
@@ -2209,7 +2285,6 @@ function rebuildCache() {
             el.fMuidSelect.value = '';
             el.fPaihangInput.value = '';
             el.fPaihangSelect.value = '原配';
-            // 自动计算初始世代
             let defaultShidai = 1;
             if (upid) {
                 const parent = getPerson(upid);
@@ -2240,7 +2315,6 @@ function rebuildCache() {
             el.fUpgx.value = p.upgx || '子';
             el.fUpid.value = p.upid || '';
             el.fMuidSelect.value = p.muid || '';
-            // 编辑时直接显示当前计算值
             updateShidaiDisplay();
             el.fJiguan.value = p.jiguan || '';
             el.fShengri.value = p.shengri || '';
@@ -2277,7 +2351,6 @@ function rebuildCache() {
             const muid = el.fMuidSelect.value.trim() || null;
             let paihang = getPaihangValue();
             if (upgx === '配' && !paihang) paihang = '原配';
-            // ★★★ 自动计算世代（忽略用户输入）★★★
             let shidai = 1;
             if (upid) {
                 const parent = getPerson(upid);
@@ -2297,9 +2370,7 @@ function rebuildCache() {
                 upid = null; }
             if (muid && !getPerson(muid)) toast('所选母ID无效，已清空');
             if (isNameDuplicate(ming, editId) && !confirm('谱名【' + ming + '】已存在，确认保存？')) return;
-            // 出生日期校验：逝世日期不应早于出生日期
             if (el.fMori.value.trim() && el.fShengri.value.trim()) {
-                // 尝试解析年份（支持中文数字和数字）
                 const birthYear = extractYear(el.fShengri.value.trim());
                 const deathYear = extractYear(el.fMori.value.trim());
                 if (birthYear && deathYear && deathYear < birthYear) {
@@ -2357,6 +2428,7 @@ function rebuildCache() {
                     '？删除无法恢复！')) return;
             pushHistory();
             deleteNodeAndChildren(id);
+            if (focusMeid === id) { focusMeid = null; updateFocusUI(); }
             saveData();
             refreshView();
             logAction('删除', '删除族人：' + p.ming + (p.zihao ? '【' + p.zihao + '】' : '') + (childCount > 0 ? ' 及其 ' +
@@ -2397,6 +2469,8 @@ function rebuildCache() {
             pushHistory();
             const oldCount = data.persons.length;
             data = getDefaultData();
+            focusMeid = null;
+            updateFocusUI();
             saveData();
             destroyChart();
             refreshView();
@@ -2478,52 +2552,64 @@ function rebuildCache() {
             txt += '源流备注：' + (data.info.beizhu || '无') + '\n';
             txt += '符号：○男嗣  ★女儿  ◎配偶\n';
             txt += '=============================================\n\n';
-
             let totalCount = 0;
-
             function buildLine(p, prefix, isLast) {
                 totalCount++;
                 const children = getChildren(p.meid);
                 const childList = sortChildren(children);
                 const mark = markMap[p.upgx] || '○';
                 const shiCn = numToChinese(p.shidai);
-                const rank = getRankTitle(p);
-                const zihaoTxt = p.zihao ? '【' + p.zihao + '】' : '';
-                let line = prefix + (isLast ? '┗' : '┣') + mark + p.ming + zihaoTxt + '【第' + shiCn + '世，' + rank + '】';
-                const info = [];
-                if (p.jiguan) info.push('籍贯:' + p.jiguan);
-                if (p.shengri) info.push('生辰:' + p.shengri);
-                if (p.mori) info.push('逝世:' + p.mori);
-                if (p.zangdi) info.push('葬地:' + p.zangdi);
-                if (p.lxfs) info.push('联系:' + p.lxfs);
-                if (p.jianjie) info.push('简介:' + p.jianjie);
-                if (info.length) line += ' ｜' + info.join('｜') + '｜';
+                let rankNum = '';
+                if (p.upgx === '子' || p.upgx === '女') {
+                    rankNum = p.paihang || '1';
+                } else if (p.upgx === '配') {
+                    rankNum = p.paihang || '原配';
+                }
+
+                let bracketContent = `${shiCn}世`;
+                if (p.zihao) bracketContent += `·字${p.zihao}`;
+
+                const parent = getPerson(p.upid);
+                if (parent) {
+                    bracketContent += `，${parent.ming}${p.upgx==='子'?'之子':p.upgx==='女'?'之女':''}`;
+                }
+
+                const infos = [];
+                if (p.jiguan) infos.push(`籍贯:${p.jiguan}`);
+                if (p.shengri) infos.push(`生辰:${p.shengri}`);
+                if (p.mori) infos.push(`逝世:${p.mori}`);
+                if (p.zangdi) infos.push(`葬地:${p.zangdi}`);
+                if (p.lxfs) infos.push(`联系:${p.lxfs}`);
+                if (p.jianjie) infos.push(p.jianjie);
+                if (infos.length > 0) bracketContent += `，${infos.join('，')}`;
+
+                let line = prefix + (isLast ? '┗' : '┣') + mark + `(${rankNum})` + p.ming + `（${bracketContent}）`;
                 txt += line + '\n';
+
                 const newPrefix = prefix + (isLast ? '    ' : '┃    ');
                 childList.forEach((c, i) => buildLine(c, newPrefix, i === childList.length - 1));
             }
-
             roots.forEach(root => {
                 const mark = markMap[root.upgx] || '○';
                 const shi = numToChinese(root.shidai);
-                const rank = getRankTitle(root);
-                const zihao = root.zihao ? '【' + root.zihao + '】' : '';
-                let line = mark + root.ming + zihao + '【第' + shi + '世，始祖，' + rank + '】';
-                const info = [];
-                if (root.jiguan) info.push('籍贯:' + root.jiguan);
-                if (root.shengri) info.push('生辰:' + root.shengri);
-                if (root.mori) info.push('逝世:' + root.mori);
-                if (root.zangdi) info.push('葬地:' + root.zangdi);
-                if (root.lxfs) info.push('联系:' + root.lxfs);
-                if (root.jianjie) info.push('简介:' + root.jianjie);
-                if (info.length) line += ' ｜' + info.join('｜') + '｜';
+                const rootRank = root.paihang || '1';
+                let bracketRoot = `${shi}世，始祖`;
+                if (root.zihao) bracketRoot += `·字${root.zihao}`;
+                const rootInfos = [];
+                if (root.jiguan) rootInfos.push(`籍贯:${root.jiguan}`);
+                if (root.shengri) rootInfos.push(`生辰:${root.shengri}`);
+                if (root.mori) rootInfos.push(`逝世:${root.mori}`);
+                if (root.zangdi) rootInfos.push(`葬地:${root.zangdi}`);
+                if (root.lxfs) rootInfos.push(`联系:${root.lxfs}`);
+                if (root.jianjie) rootInfos.push(root.jianjie);
+                if (rootInfos.length > 0) bracketRoot += `，${rootInfos.join('，')}`;
+                let line = mark + `(${rootRank})` + root.ming + `（${bracketRoot}）`;
+
                 txt += line + '\n';
-                const ch = [...sortChildren(getChildren(root.meid))
-                ];
+                const ch = [...sortChildren(getChildren(root.meid))];
                 ch.forEach((c, i) => buildLine(c, '', i === ch.length - 1));
                 txt += '\n';
             });
-
             try {
                 downloadBlob('\uFEFF' + txt, 'txt', 'text/plain');
                 logAction('导出', '导出 TXT 世系文本，共 ' + totalCount + ' 位族人');
@@ -2532,9 +2618,7 @@ function rebuildCache() {
         }
 
         // ============================================================
-        // ★★★ 修复：PDF导出（打印）族谱连线 ★★★
-        // 增强打印样式，使用 print-color-adjust:exact 强制打印背景
-        // 同时用 border 作为备选，确保连线在所有浏览器中可见
+        // PDF导出（打印）
         // ============================================================
         function exportPDF() {
             closeShare();
@@ -2548,87 +2632,83 @@ function rebuildCache() {
                 printWindow.close();
                 return toast('暂无族谱数据');
             }
-
-            // 构建打印用的 HTML
             let html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' +
                 (data.info.zxming || '族谱') + ' 世系录</title>' +
                 '<style>' +
-                /* 基础样式 */
-                'body{font-family:SimSun,serif;padding:2cm;margin:0;font-size:12px;line-height:1.6;color:#1a1a1a;}' +
+                'body{font-family:"SimSun",SimSun-ExtB,serif;padding:2cm;margin:0;font-size:12px;line-height:1.8;color:#1a1a1a;}' +
                 '.title{text-align:center;font-size:22px;font-weight:bold;margin-bottom:20px;color:#2c3a35;}' +
                 '.info{margin-bottom:15px;color:#555;font-size:13px;}' +
-                /* 树形结构 - 屏幕预览 */
-                '.tree ul{padding-left:20px;position:relative;margin:0;padding-top:2px;}' +
-                '.tree li{position:relative;margin:2px 0;padding-left:16px;list-style:none;line-height:1.7;}' +
+                '.name-male{color:#c82423;font-weight:bold;}' +
+                '.name-female{color:#e86882;font-weight:bold;}' +
+                '.name-spouse{color:#000000;font-weight:normal;}' +
+                '.tree ul{padding-left:22px;position:relative;margin:0;padding-top:2px;}' +
+                '.tree li{position:relative;margin:3px 0;padding-left:18px;list-style:none;line-height:1.8;}' +
                 '.tree li.root::before,.tree li.root::after{display:none;}' +
-                /* ★★★ 关键修复：使用 background + border 双重绘制连线，并强制打印颜色 ★★★ */
                 '.tree li:not(.root)::before{' +
-                'content:"";' +
-                'position:absolute;' +
-                'left:0;' +
-                'top:0;' +
-                'bottom:0;' +
-                'width:1px;' +
-                'background:#333 !important;' +
-                'border-left:2px solid #333 !important;' +
-                'display:block;' +
+                'content:"";position:absolute;left:0;top:0;bottom:0;width:1px;' +
+                'background:#333 !important;border-left:2px solid #333 !important;display:block;' +
                 '}' +
                 '.tree li:not(.root)::after{' +
-                'content:"";' +
-                'position:absolute;' +
-                'left:0;' +
-                'top:11px;' +
-                'width:12px;' +
-                'height:1px;' +
-                'background:#333 !important;' +
-                'border-bottom:2px solid #333 !important;' +
-                'display:block;' +
+                'content:"";position:absolute;left:0;top:11px;width:14px;height:1px;' +
+                'background:#333 !important;border-bottom:2px solid #333 !important;display:block;' +
                 '}' +
                 '.tree li:not(.root):last-child::before{height:11px;}' +
-                '.root{font-weight:bold;font-size:14px;color:#2c3a35;}' +
-                /* ★★★ 打印专用：强制保留背景颜色和边框 ★★★ */
+                '.root{font-weight:normal;font-size:13px;color:#2c3a35;}' +
                 '@media print{' +
-                '*{' +
-                'print-color-adjust:exact !important;' +
-                '-webkit-print-color-adjust:exact !important;' +
-                'color-adjust:exact !important;' +
-                '}' +
+                '*{print-color-adjust:exact !important;-webkit-print-color-adjust:exact !important;color-adjust:exact !important;}' +
                 'body{padding:1.5cm;}' +
-                '.tree li:not(.root)::before{' +
-                'background:#000 !important;' +
-                'border-left:2px solid #000 !important;' +
-                '}' +
-                '.tree li:not(.root)::after{' +
-                'background:#000 !important;' +
-                'border-bottom:2px solid #000 !important;' +
-                '}' +
+                '.tree li:not(.root)::before{background:#000 !important;border-left:2px solid #000 !important;}' +
+                '.tree li:not(.root)::after{background:#000 !important;border-bottom:2px solid #000 !important;}' +
+                '.name-male{color:#c82423 !important;}' +
+                '.name-female{color:#e86882 !important;}' +
+                '.name-spouse{color:#000000 !important;}' +
                 '}' +
                 '</style></head><body>';
-
             html += '<div class="title">' + (data.info.zxming || '族谱') + ' · 世系录</div>';
             html += '<div class="info">记录日期：' + (data.info.zxdate || '') + ' | 导出时间：' +
                 new Date().toLocaleString() + '</div>';
             html += '<div class="tree"><ul>';
 
-            // 递归构建树形 HTML
+            const markMap = { '子': '○', '女': '★', '配': '◎' };
+
             function buildPrintTree(p, isRoot) {
                 const children = getChildren(p.meid);
                 const childList = sortChildren(children);
-
-                const mark = p.upgx === '子' ? '○' : p.upgx === '女' ? '★' : '◎';
+                const mark = markMap[p.upgx] || '○';
                 const shiCn = numToChinese(p.shidai);
-                const zihaoTxt = p.zihao ? '【' + p.zihao + '】' : '';
-                const rankTxt = getRankTitle(p);
-                const info = [];
-                if (p.jiguan) info.push('籍贯:' + p.jiguan);
-                if (p.shengri) info.push('生辰:' + p.shengri);
-                if (p.mori) info.push('逝世:' + p.mori);
-                if (p.zangdi) info.push('葬地:' + p.zangdi);
 
-                let line = '<li class="' + (isRoot ? 'root' : '') + '">' +
-                    mark + ' ' + p.ming + zihaoTxt + ' 【第' + shiCn + '世' + (rankTxt ? '，' + rankTxt : '') + '】';
-                if (info.length) line += ' (' + info.join('、') + ')';
+                let rankNum = '';
+                if (p.upgx === '子' || p.upgx === '女') {
+                    rankNum = p.paihang || '1';
+                } else if (p.upgx === '配') {
+                    rankNum = p.paihang || '原配';
+                }
 
+                let nameClass = '';
+                if (p.upgx === '子') nameClass = 'name-male';
+                else if (p.upgx === '女') nameClass = 'name-female';
+                else if (p.upgx === '配') nameClass = 'name-spouse';
+
+                let bracketContent = `${shiCn}世`;
+                if (p.zihao) bracketContent += `·字${p.zihao}`;
+                const parent = getPerson(p.upid);
+                if (parent) {
+                    if (p.upgx === '子') bracketContent += `，${parent.ming}之子`;
+                    if (p.upgx === '女') bracketContent += `，${parent.ming}之女`;
+                }
+
+                const infos = [];
+                if (p.jiguan) infos.push(p.jiguan);
+                if (p.shengri) infos.push(p.shengri);
+                if (p.mori) infos.push(p.mori);
+                if (p.zangdi) infos.push(p.zangdi);
+                if (p.lxfs) infos.push(p.lxfs);
+                if (p.jianjie) infos.push(p.jianjie);
+                if (infos.length > 0) bracketContent += `，${infos.join('，')}`;
+
+                let lineText = `${mark}(${rankNum})<span class="${nameClass}">${p.ming}</span>（${bracketContent}）`;
+
+                let line = '<li class="' + (isRoot ? 'root' : '') + '">' + lineText;
                 if (childList.length > 0) {
                     line += '<ul>';
                     childList.forEach(c => { line += buildPrintTree(c, false); });
@@ -2641,7 +2721,6 @@ function rebuildCache() {
             roots.forEach(root => { html += buildPrintTree(root, true); });
             html += '</ul></div>';
             html += '<script>setTimeout(function(){window.print();},400);<\/script></body></html>';
-
             printWindow.document.write(html);
             printWindow.document.close();
             logAction('导出', '导出 PDF（打印）族谱世系');
@@ -2664,13 +2743,13 @@ function rebuildCache() {
                     if (!data.info.zxdate) data.info.zxdate = new Date().toLocaleDateString();
                     data.persons.forEach(p => normalizePersonFields(p));
 
-                    // 强制重算所有世代
                     recalculateAllShidai();
-
                     rebuildCache();
                     recalcAllPaihang();
                     saveData();
                     loadExpand();
+                    focusMeid = null;
+                    updateFocusUI();
                     destroyChart();
                     refreshView();
                     closeShare();
@@ -2726,47 +2805,62 @@ function rebuildCache() {
             if (!data.persons.length) {
                 wrap.innerHTML = '';
                 el.treeEmpty.style.display = 'block';
+                el.treeEmpty.textContent = '🌱 暂无族人，请添加始祖';
                 return;
             }
             const roots = findRoots();
             if (!roots.length) {
                 wrap.innerHTML = '';
                 el.treeEmpty.style.display = 'block';
+                el.treeEmpty.textContent = '🌱 暂无族人，请添加始祖';
                 return;
             }
-            el.treeEmpty.style.display = 'none';
             const showSet = getAllMatchPersons(keyword);
-            let html = roots.map(r => renderNode(r, keyword, showSet, 0)).join('');
-            wrap.innerHTML = html || '';
+            const focusSet = getFocusSet();
+
+            const html = roots.map(r => renderNode(r, keyword, showSet, 0, focusSet)).join('');
+            wrap.innerHTML = html;
+
+            if (!wrap.innerHTML.trim()) {
+                el.treeEmpty.style.display = 'block';
+                el.treeEmpty.textContent = '🔍 当前过滤条件下无可显示的族人';
+            } else {
+                el.treeEmpty.style.display = 'none';
+            }
         }
 
-        function renderNode(person, keyword, showSet, depth) {
+        function renderNode(person, keyword, showSet, depth, focusSet) {
             if (keyword && !showSet.has(person.meid)) return '';
-            const children = getChildren(person.meid);
-            const sorted = sortChildren(children);
-            const hasChildren = sorted.length > 0;
+            if (focusSet && !focusSet.has(person.meid)) return '';
+
+            const children = sortChildren(getChildren(person.meid));
+            const hasChildren = children.length > 0;
             const expanded = isExpanded(person.meid, keyword, showSet);
+
+            let childrenHtml = '';
+            if (hasChildren && expanded) {
+                childrenHtml = `<ul class="tree-children">${children.map(c => renderNode(c, keyword, showSet, depth+1, focusSet)).join('')}</ul>`;
+            } else if (hasChildren && !expanded) {
+                childrenHtml = `<ul class="tree-children collapsed">${children.map(c => renderNode(c, keyword, showSet, depth+1, focusSet)).join('')}</ul>`;
+            }
 
             const gender = person.upgx === '子' ? 'male' : person.upgx === '女' ? 'female' : 'spouse';
             const isAnc = !person.upid || !getPerson(person.upid);
             const highlight = keyword && showSet && showSet.has(person.meid) &&
-                (person.ming.includes(keyword) || person.zihao.includes(keyword));
+                (((person.ming || '').includes(keyword)) || ((person.zihao || '').includes(keyword)));
 
-            let labelClass = 'node-label';
-            labelClass += ' gender-' + gender;
+            let labelClass = 'node-label gender-' + gender;
             if (isAnc) labelClass += ' is-ancestor';
             if (highlight) labelClass += ' highlight';
+            if (person.meid === focusMeid) labelClass += ' is-focused';
 
             const genderLabel = gender === 'male' ? '♂' : gender === 'female' ? '♀' : '⚤';
             const rankTitle = getRankTitle(person);
             const orderLabel = rankTitle ? ' · ' + rankTitle : '';
 
-            let toggleHtml = '';
-            if (hasChildren) {
-                toggleHtml = `<button class="toggle" data-meid="${person.meid}" onclick="toggleExpand('${person.meid}')">${expanded ? '▾' : '▸'}</button>`;
-            } else {
-                toggleHtml = `<span class="toggle empty">·</span>`;
-            }
+            const toggleHtml = hasChildren
+                ? `<button class="toggle" data-meid="${person.meid}" onclick="toggleExpand('${person.meid}')">${expanded ? '▾' : '▸'}</button>`
+                : `<span class="toggle empty">·</span>`;
 
             const nameHtml = highlightName(person.ming, keyword);
             const zihaoHtml = person.zihao ? '（' + highlightName(person.zihao, keyword) + '）' : '';
@@ -2775,34 +2869,27 @@ function rebuildCache() {
             if (person.upgx === '子') {
                 actionsHtml += `<button class="btn" onclick="openAddNode('${person.meid}')" title="添加子女">➕</button>`;
             }
+            actionsHtml += `<button class="btn" onclick="focusOnNode('${person.meid}')" title="聚焦此分支">🎯</button>`;
             actionsHtml += `<button class="btn" onclick="openEditNode('${person.meid}')" title="编辑">✏️</button>`;
             actionsHtml += `<button class="btn btn-danger" onclick="deleteNode('${person.meid}')" title="删除">🗑</button>`;
 
-            let childrenHtml = '';
-            if (hasChildren && expanded) {
-                childrenHtml = `<ul class="tree-children">${sorted.map(c => renderNode(c, keyword, showSet, depth+1)).join('')}</ul>`;
-            } else if (hasChildren && !expanded) {
-                childrenHtml =
-                    `<ul class="tree-children collapsed">${sorted.map(c => renderNode(c, keyword, showSet, depth+1)).join('')}</ul>`;
-            }
-
             return `
-                            <li>
-                                <div class="tree-node" data-meid="${person.meid}">
-                                    ${toggleHtml}
-                                    <span class="${labelClass}">
-                                        <span class="name">${genderLabel} ${nameHtml}</span>
-                                        ${zihaoHtml ? `<span class="meta">${zihaoHtml}</span>` : ''}
-                                        <span class="meta">世${person.shidai || '?'}${orderLabel}</span>
-                                        ${isAnc ? '<span class="badge">始祖</span>' : ''}
-                                    </span>
-                                    <span class="node-actions">
-                                        ${actionsHtml}
-                                    </span>
-                                </div>
-                                ${childrenHtml}
-                            </li>
-                        `;
+                <li>
+                    <div class="tree-node" data-meid="${person.meid}">
+                        ${toggleHtml}
+                        <span class="${labelClass}">
+                            <span class="name">${genderLabel} ${nameHtml}</span>
+                            ${zihaoHtml ? `<span class="meta">${zihaoHtml}</span>` : ''}
+                            <span class="meta">世${person.shidai || '?'}${orderLabel}</span>
+                            ${isAnc ? '<span class="badge">始祖</span>' : ''}
+                        </span>
+                        <span class="node-actions">
+                            ${actionsHtml}
+                        </span>
+                    </div>
+                    ${childrenHtml}
+                </li>
+            `;
         }
 
         function highlightName(name, keyword) {
@@ -2812,44 +2899,43 @@ function rebuildCache() {
         }
 
         // ---- 图形视图 ----
-        function buildTreeData(keyword) {
+        function buildTreeData(keyword, focusSet) {
             const roots = findRoots();
             if (!roots.length) return null;
             const showSet = keyword ? getAllMatchPersons(keyword) : null;
-            if (roots.length === 1) {
-                return buildNode(roots[0], keyword, showSet);
-            }
-            const virtualRoot = {
+            const built = roots.map(r => buildNode(r, keyword, showSet, focusSet)).filter(Boolean);
+            if (!built.length) return null;
+            if (built.length === 1) return built[0];
+            return {
+                name: '总谱',
                 meid: '__virtual_root__',
-                ming: '总谱',
-                upgx: '子',
-                shidai: 0,
-                children: roots.map(r => buildNode(r, keyword, showSet)).filter(Boolean)
+                itemStyle: { color: '#6a5a4a', borderColor: '#4a3a2a', borderWidth: 2 },
+                label: { fontSize: 16, fontWeight: 'bold', color: '#f5ede4' },
+                children: built
             };
-            return virtualRoot;
         }
 
-        function buildNode(person, keyword, showSet) {
-            const children = getChildren(person.meid);
-            const sorted = sortChildren(children);
+        function buildNode(person, keyword, showSet, focusSet) {
+            if (focusSet && !focusSet.has(person.meid)) return null;
+
+            const children = sortChildren(getChildren(person.meid));
 
             const gx = person.upgx || '子';
             let color = '#6a9aba',
                 border = '#4a7a9a';
-            if (gx === '子') { color = '#6a9aba';
-                border = '#4a7a9a'; } else if (gx === '女') { color = '#d47a8a';
-                border = '#b05a6a'; } else if (gx === '配') { color = '#c8a07a';
-                border = '#a8885a'; }
-            if (!person.upid) { color = '#6a5a4a';
-                border = '#4a3a2a'; }
+            if (gx === '子') { color = '#6a9aba'; border = '#4a7a9a'; }
+            else if (gx === '女') { color = '#d47a8a'; border = '#b05a6a'; }
+            else if (gx === '配') { color = '#c8a07a'; border = '#a8885a'; }
+            if (!person.upid) { color = '#6a5a4a'; border = '#4a3a2a'; }
 
             const kw = (keyword || '').trim();
             const collapsed = !isExpanded(person.meid, kw, showSet);
             const highlight = kw && showSet && showSet.has(person.meid);
-            const isDirect = kw ? (person.ming.includes(kw) || person.zihao.includes(kw)) : false;
+            const isDirect = kw ? (((person.ming || '').includes(kw)) || ((person.zihao || '').includes(kw))) : false;
 
             let itemStyle = { color, borderColor: border, borderWidth: 2, shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.12)' };
-            let labelStyle = { fontSize: 16.5, fontWeight: 'bold', color: '#1a1a1a', textShadow: '0 1px 3px rgba(255,255,255,0.5)' };
+            let labelStyle = { fontSize: 16.5, fontWeight: 'bold', color: '#1a1a1a',
+                textShadow: '0 1px 3px rgba(255,255,255,0.5)' };
 
             if (highlight) {
                 itemStyle = { color: '#f5d742', borderColor: '#d4a820', borderWidth: 3, shadowBlur: 25,
@@ -2866,24 +2952,27 @@ function rebuildCache() {
             let label = person.ming;
             if (isDirect && kw) label = '🔍 ' + label;
 
+            const kids = children.map(c => buildNode(c, keyword, showSet, focusSet)).filter(Boolean);
+
             return {
                 name: label,
                 meid: person.meid,
                 itemStyle,
                 label: labelStyle,
                 collapsed,
-                children: sorted.map(c => buildNode(c, keyword, showSet)).filter(Boolean),
-                isMatch: isDirect,
+                children: kids,
+                isMatch: isDirect
             };
         }
 
         function renderGraph() {
             const container = el.chart;
             const keyword = el.search.value.trim();
-            const treeData = buildTreeData(keyword);
+            const focusSet = getFocusSet();
+            const treeData = buildTreeData(keyword, focusSet);
             const infoDisplay = el.nodeInfoDisplay;
 
-            if (!treeData || !treeData.children?.length) {
+            if (!treeData) {
                 if (chart) {
                     chart.off('click');
                     chart.off('dblclick');
@@ -2893,29 +2982,37 @@ function rebuildCache() {
                     chart = null;
                 }
                 container.innerHTML =
-                    '<div style="color:#6a5a4a;text-align:center;padding:40px;font-size:16px;">📜 暂无族谱数据，请添加始祖</div>';
-                if (infoDisplay) infoDisplay.innerHTML = '📜 暂无数据';
+                    '<div style="color:#6a5a4a;text-align:center;padding:40px;font-size:16px;">📜 当前过滤条件下暂无族人</div>';
+                if (infoDisplay) infoDisplay.innerHTML = '🖱 悬停节点查看详情';
                 return;
             }
 
-            const seriesData = [treeData];
+            const seriesCommon = {
+                id: 'tree',
+                symbolSize: [40, 26],
+                lineStyle: { color: '#2a2a2a', width: 2.5, curveness: 0.5, shadowBlur: 6,
+                    shadowColor: 'rgba(0,0,0,0.08)' },
+                label: { fontSize: 16 },
+                leaves: { label: { fontSize: 15 } },
+                top: '5%',
+                bottom: '5%',
+                left: '5%',
+                right: '5%'
+            };
 
             if (chart) {
                 chart.setOption({
-                    series: [{
-                        id: 'tree',
-                        data: seriesData
-                    }]
-                }, { notMerge: false });
+                    series: [Object.assign({}, seriesCommon, { data: [treeData] })]
+                });
                 chart.resize();
                 bindChartEvents(chart);
                 return;
             }
 
+            container.innerHTML = '';
             const option = {
                 backgroundColor: '#e8dccc',
-                series: [{
-                    id: 'tree',
+                series: [Object.assign({}, seriesCommon, {
                     type: 'tree',
                     layout: 'orthogonal',
                     orient: 'vertical',
@@ -2924,26 +3021,26 @@ function rebuildCache() {
                     edgeShape: 'curve',
                     edgeForkPosition: '50%',
                     expandAndCollapse: false,
-                    lineStyle: { color: '#2a2a2a', width: 2.5, curveness: 0.5, shadowBlur: 6,
-                        shadowColor: 'rgba(0,0,0,0.08)' },
-                    label: { position: 'inside', verticalAlign: 'middle', align: 'center', fontSize: 16,
-                        fontWeight: 'bold', color: '#1a1a1a', textShadow: '0 1px 3px rgba(255,255,255,0.5)' },
-                    leaves: { label: { position: 'inside', verticalAlign: 'middle', align: 'center', fontSize: 15,
-                            fontWeight: 'bold', color: '#1a1a1a',
-                            textShadow: '0 1px 3px rgba(255,255,255,0.5)' } },
+                    label: {
+                        position: 'inside', verticalAlign: 'middle', align: 'center',
+                        fontSize: 16, fontWeight: 'bold', color: '#1a1a1a',
+                        textShadow: '0 1px 3px rgba(255,255,255,0.5)'
+                    },
+                    leaves: {
+                        label: {
+                            position: 'inside', verticalAlign: 'middle', align: 'center',
+                            fontSize: 15, fontWeight: 'bold', color: '#1a1a1a',
+                            textShadow: '0 1px 3px rgba(255,255,255,0.5)'
+                        }
+                    },
                     animationDuration: 88,
                     animationDurationUpdate: 88,
                     animationEasing: 'cubicOut',
-                    data: seriesData,
-                    top: '5%',
-                    bottom: '5%',
-                    left: '5%',
-                    right: '5%',
-                    symbolSize: [40, 26],
+                    data: [treeData],
                     symbol: 'roundRect',
                     itemStyle: { borderWidth: 2, borderColor: '#5a4a3a', shadowBlur: 8,
                         shadowColor: 'rgba(0,0,0,0.08)' }
-                }]
+                })]
             };
 
             chart = echarts.init(container);
@@ -2978,17 +3075,15 @@ function rebuildCache() {
                 let cx = 0,
                     cy = 0;
                 if (ev) {
-                    if (ev.changedTouches?.length) { cx = ev.changedTouches[0].clientX;
-                        cy = ev.changedTouches[0].clientY; } else if (ev.clientX !== undefined) { cx = ev.clientX;
-                        cy = ev.clientY; }
+                    if (ev.changedTouches?.length) { cx = ev.changedTouches[0].clientX; cy = ev.changedTouches[0].clientY; }
+                    else if (ev.clientX !== undefined) { cx = ev.clientX; cy = ev.clientY; }
                 }
                 if (!cx && !cy) {
                     const e = params.event;
                     if (e && e.event) {
                         const ee = e.event;
-                        if (ee.changedTouches?.length) { cx = ee.changedTouches[0].clientX;
-                            cy = ee.changedTouches[0].clientY; } else if (ee.clientX !== undefined) { cx = ee.clientX;
-                            cy = ee.clientY; }
+                        if (ee.changedTouches?.length) { cx = ee.changedTouches[0].clientX; cy = ee.changedTouches[0].clientY; }
+                        else if (ee.clientX !== undefined) { cx = ee.clientX; cy = ee.clientY; }
                     }
                 }
                 gMeid = id;
@@ -3043,8 +3138,8 @@ function rebuildCache() {
 
             let left = x + 20,
                 top = y;
-            const w = 200,
-                h = 220;
+            const w = 210,
+                h = 280;
             if (left + w > window.innerWidth) left = x - w - 20;
             if (top + h > window.innerHeight) top = window.innerHeight - h - 10;
             if (top < 10) top = 10;
@@ -3068,9 +3163,14 @@ function rebuildCache() {
             document.removeEventListener('click', onGraphMenuOutside);
         }
 
-        function gAdd() { const id = gMeid; if (!id) return;
+        function gAdd() { const id = gMeid; if (!id) return; closeGraphMenu(); openAddNode(id); }
+
+        function gFocus() {
+            const id = gMeid;
+            if (!id) return;
             closeGraphMenu();
-            openAddNode(id); }
+            focusOnNode(id);
+        }
 
         function gToggle() {
             const id = gMeid;
@@ -3082,22 +3182,15 @@ function rebuildCache() {
             toggleExpand(id);
         }
 
-        function gEdit() { const id = gMeid; if (!id) return;
-            closeGraphMenu();
-            openEditNode(id); }
+        function gEdit() { const id = gMeid; if (!id) return; closeGraphMenu(); openEditNode(id); }
 
-        function gDelete() { const id = gMeid; if (!id) return;
-            closeGraphMenu();
-            deleteNode(id); }
+        function gDelete() { const id = gMeid; if (!id) return; closeGraphMenu(); deleteNode(id); }
 
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') closeGraphMenu();
-            if (e.ctrlKey && e.key === 'z') { e.preventDefault();
-                undo(); }
-            if (e.ctrlKey && e.key === 'y') { e.preventDefault();
-                redo(); }
-            if (e.ctrlKey && e.key === 'f') { e.preventDefault();
-                el.search.focus(); }
+            if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); }
+            if (e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); }
+            if (e.ctrlKey && e.key === 'f') { e.preventDefault(); el.search.focus(); }
         });
 
         // ---- 刷新 ----
@@ -3106,6 +3199,7 @@ function rebuildCache() {
             if (currentView === 'list') renderList();
             else renderGraph();
             updateAllExpandedFlag();
+            updateFocusUI();
         }
 
         // ---- Toast ----
@@ -3121,11 +3215,9 @@ function rebuildCache() {
         function getStorageInfo() {
             let info = '';
             try {
-                let total = 0,
-                    used = 0;
+                let used = 0;
                 for (let key in localStorage) {
                     if (localStorage.hasOwnProperty(key)) {
-                        total += localStorage[key].length * 2;
                         if (key.startsWith(STORAGE_KEY) || key.startsWith(HISTORY_KEY) ||
                             key.startsWith(EXPAND_KEY) || key.startsWith(LOG_KEY)) {
                             used += localStorage[key].length * 2;
@@ -3165,8 +3257,7 @@ function rebuildCache() {
                 const g = p.shidai || 1;
                 generationCount[g] = (generationCount[g] || 0) + 1;
                 const ch = getChildren(p.meid).filter(c => c.upgx === '子' || c.upgx === '女');
-                if (ch.length > 0) { childCountSum += ch.length;
-                    parentCount++; }
+                if (ch.length > 0) { childCountSum += ch.length; parentCount++; }
             });
 
             const avgChildren = parentCount > 0 ? (childCountSum / parentCount).toFixed(1) : 0;
@@ -3178,15 +3269,15 @@ function rebuildCache() {
             genHtml += '</table>';
 
             container.innerHTML = `
-                            <div class="stats-grid">
-                                <div class="stat-card"><div class="num">${total}</div><div class="label">总族人</div></div>
-                                <div class="stat-card"><div class="num">${roots.length}</div><div class="label">始祖／支系</div></div>
-                                <div class="stat-card"><div class="num">${maxDepth+1}</div><div class="label">最大深度（世）</div></div>
-                                <div class="stat-card"><div class="num">${avgChildren}</div><div class="label">平均子嗣数</div></div>
-                            </div>
-                            <p style="margin-top:10px;font-weight:600;color:#4a3a2a;">📊 世代分布</p>
-                            ${genHtml}
-                        `;
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="num">${total}</div><div class="label">总族人</div></div>
+                    <div class="stat-card"><div class="num">${roots.length}</div><div class="label">始祖／支系</div></div>
+                    <div class="stat-card"><div class="num">${maxDepth+1}</div><div class="label">最大深度（世）</div></div>
+                    <div class="stat-card"><div class="num">${avgChildren}</div><div class="label">平均子嗣数</div></div>
+                </div>
+                <p style="margin-top:10px;font-weight:600;color:#4a3a2a;">📊 世代分布</p>
+                ${genHtml}
+            `;
         }
 
         // ---- 日志 ----
@@ -3197,10 +3288,10 @@ function rebuildCache() {
             let html = '';
             logs.slice(0, 200).forEach(log => {
                 html += `<div class="log-item">
-                                <span class="log-time">${log.time}</span>
-                                <span class="log-action">${log.action}</span>
-                                <span class="log-desc">${log.description || ''}</span>
-                            </div>`;
+                    <span class="log-time">${log.time}</span>
+                    <span class="log-action">${log.action}</span>
+                    <span class="log-desc">${log.description || ''}</span>
+                </div>`;
             });
             container.innerHTML = html;
         }
@@ -3214,8 +3305,10 @@ function rebuildCache() {
 
         // ---- 启动 ----
         document.addEventListener('DOMContentLoaded', function() {
+            updateFocusUI();
             loadData();
             switchView('list');
+            updateUndoRedo();
             console.info('[族谱] ' + getStorageInfo());
         });
     </script>
