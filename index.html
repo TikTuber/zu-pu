@@ -23,6 +23,9 @@
             --body-bg: #f5f0eb;
             --paper-bg: #fcfdfb;
             --border-color: #dde5e2;
+            /* 树形列表：每层缩进步长 / 横向连线长度（窄屏会调小） */
+            --tree-step: 24px;
+            --tree-wire: 13px;
         }
 
         html,
@@ -352,6 +355,8 @@
             overscroll-behavior: contain;
             user-select: none;
             -webkit-user-select: none;
+            /* 触屏上由脚本接管平移 / 捏合缩放，避免与页面手势冲突 */
+            touch-action: none;
         }
         .graph-view .chart::-webkit-scrollbar {
             display: none;
@@ -441,7 +446,7 @@
         .tree-root li {
             list-style: none;
             margin: 0;
-            padding-left: 24px;
+            padding-left: var(--tree-step);
             position: relative;
         }
         .tree-node {
@@ -459,7 +464,7 @@
         .tree-root li::before {
             content: '';
             position: absolute;
-            left: 11px;
+            left: calc(var(--tree-step) - var(--tree-wire));
             top: 0;
             bottom: 0;
             width: 2px;
@@ -475,10 +480,10 @@
         .tree-node::after {
             content: '';
             position: absolute;
-            left: -13px;
+            left: calc(-1 * var(--tree-wire));
             top: 50%;
             transform: translateY(-50%);
-            width: 13px;
+            width: var(--tree-wire);
             height: 2px;
             background: #ddd3c8;
             border-radius: 2px;
@@ -638,6 +643,10 @@
         }
         .tree-node .node-actions .btn-danger:hover {
             background: #fde8e8;
+        }
+        /* 「⋯」更多操作入口：仅窄屏显示（宽屏直接展开四个按钮） */
+        .tree-node .node-actions .btn-more {
+            display: none;
         }
 
         .tree-children {
@@ -1191,15 +1200,50 @@
             .tree-node .node-actions {
                 opacity: 0.6;
             }
-            .tree-root li {
-                padding-left: 16px;
+            /* 窄屏：收紧缩进步长，避免深层节点被挤出屏幕 */
+            :root {
+                --tree-step: 15px;
+                --tree-wire: 11px;
             }
-            .tree-root li::before {
-                left: 5px;
+            /* 节点内容不再整体换行撑高：标签占满余宽，操作按钮贴右不挤占行高 */
+            .tree-node {
+                flex-wrap: nowrap;
+                align-items: center;
+                padding: 4px 6px 4px 0;
             }
-            .tree-node::after {
-                left: -11px;
-                width: 11px;
+            .tree-node .node-label {
+                flex: 1 1 auto;
+                min-width: 0;
+                padding: 4px 8px;
+                gap: 3px 6px;
+            }
+            .tree-node .node-label .name {
+                max-width: none;
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                font-size: 14px;
+            }
+            .tree-node .node-label .meta {
+                white-space: nowrap;
+                font-size: 11.5px;
+            }
+            .tree-node .node-actions {
+                margin-left: auto;
+                flex: 0 0 auto;
+            }
+            /* 窄屏：行内四个按钮收进「⋯」，只保留一个入口，节点行不再被撑高 */
+            .tree-node .node-actions .btn:not(.btn-more) {
+                display: none;
+            }
+            .tree-node .node-actions .btn-more {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0 9px;
+                min-height: 26px;
+                font-size: 15px;
+                line-height: 1;
             }
         }
         @media (max-width: 480px) {
@@ -1251,8 +1295,13 @@
                 padding: 9px 20px;
                 bottom: 20px;
             }
+            /* 手机：缩进步长再收小，单位缩进全部由 li 承担，子层不再叠加 */
+            :root {
+                --tree-step: 12px;
+                --tree-wire: 9px;
+            }
             .tree-children {
-                padding-left: 12px;
+                padding-left: 0;
             }
             .graph-view {
                 height: 360px;
@@ -1279,14 +1328,14 @@
             .tree-node .node-label .name {
                 font-size: 14px;
             }
-            .tree-node .node-actions .btn {
+            .tree-node .node-actions .btn:not(.btn-more) {
                 font-size: 11px;
                 padding: 0 6px;
             }
             .tree-node .toggle {
-                width: 18px;
-                height: 18px;
-                font-size: 11px;
+                width: 26px;
+                height: 26px;
+                font-size: 13px;
             }
             .toolbar .left-group,
             .toolbar .center-group {
@@ -1299,16 +1348,6 @@
             }
             .search-wrap {
                 flex: 1;
-            }
-            .tree-root li {
-                padding-left: 12px;
-            }
-            .tree-root li::before {
-                left: 3px;
-            }
-            .tree-node::after {
-                left: -9px;
-                width: 9px;
             }
             .focus-banner {
                 font-size: 12px;
@@ -1370,8 +1409,7 @@
                 <div id="treeEmpty" class="empty-tip" style="display:none;">🌱 暂无族人，请添加始祖</div>
             </div>
             <div class="graph-view" id="graphView">
-                <div id="chartContainer" class="chart"></div>
-                <div id="nodeInfoDisplay" class="node-info-display">🖱 悬停节点查看详情</div>
+                <div id="chartContainer" class="chart"></div>                <div id="nodeInfoDisplay" class="node-info-display">🖱 悬停节点查看详情</div>
             </div>
         </div>
     </div>
@@ -1491,7 +1529,7 @@
     <div class="modal-mask" id="aboutModalMask">
         <div class="modal-box">
             <div class="about-text">
-                <h2>ℹ️ 关于本族谱工具 <span style="font-size:0.75em;opacity:0.6;">V12.5</span></h2>
+                <h2>ℹ️ 关于本族谱工具 <span style="font-size:0.75em;opacity:0.6;">V12.8</span></h2>
 
                 <p><strong>💾 数据存储：</strong>纯本地网页，数据保存在浏览器 localStorage，无需联网。<br />
                 <span style="color:#c0392b;font-weight:500;">⚠️ 请定期用「备份/导出」保存 JSON 文件，防止数据丢失。</span></p>
@@ -3117,6 +3155,12 @@ document.addEventListener('click', function(e) {
 
         function onResize() {
             if (currentView !== 'graph' || !mmSvg) return;
+            const c = el.chart;
+            if (!c) return;
+            const w = c.clientWidth;
+            // 仅宽度真正变化时才重置缩放；手机地址栏伸缩只改高度，不应打断用户的缩放
+            if (Math.abs(w - mmLastW) < 2) return;
+            mmLastW = w;
             mmZoom = mmFitZoom();
             mmApplyZoom();
         }
@@ -3130,11 +3174,16 @@ document.addEventListener('click', function(e) {
                 c.onmouseout = null;
                 c.onwheel = null;
                 c.onmousedown = null;
+                c.ontouchstart = null;
+                c.ontouchmove = null;
+                c.ontouchend = null;
+                c.ontouchcancel = null;
                 c.classList.remove('grabbing');
                 c.innerHTML = '';
             }
             mmSvg = null;
             mmSize = null;
+            mmRootX = null;
             mmZoom = 1;
             mmFitted = false;
             chart = null;
@@ -3214,6 +3263,8 @@ document.addEventListener('click', function(e) {
             actionsHtml += `<button class="btn" onclick="focusOnNode('${person.meid}')" title="聚焦此分支">🎯</button>`;
             actionsHtml += `<button class="btn" onclick="openEditNode('${person.meid}')" title="编辑">✏️</button>`;
             actionsHtml += `<button class="btn btn-danger" onclick="deleteNode('${person.meid}')" title="删除">🗑</button>`;
+            // 窄屏用：四个按钮收进这个「⋯」菜单
+            actionsHtml += `<button class="btn btn-more" onclick="openNodeMenu(event,'${person.meid}')" title="更多操作" aria-label="更多操作">⋯</button>`;
 
             return `
                 <li>
@@ -3326,15 +3377,18 @@ document.addEventListener('click', function(e) {
             RADIUS: 10,           // 节点圆角
             LINE_W: 2.6,          // 连线粗细
             CORNER: 14,           // 折线拐角半径
-            ZOOM_MIN: 0.02,       // 无限缩放：极小下限（约 1/50）
+            ZOOM_MIN: 0.002,      // 超宽族谱也要能缩到全览（约 1/500）
             ZOOM_MAX: 60,         // 无限缩放：极大上限
             ZOOM_STEP: 1.15,      // 每格滚轮缩放倍率
             FIT_MIN: 0.5,         // 初始自适应缩放下限（保证谱名可读）
+            FIT_MIN_SMALL: 0.3,   // 窄屏（手机）初始下限，尽量多看到内容
             NAME_MAX_LINES: 2     // 谱名最多折成两行
         };
         let mmZoom = 1;
         let mmSize = null;
         let mmSvg = null;
+        let mmRootX = null;
+        let mmLastW = 0;
         let mmFitted = false;
         let mmDragged = false;
         let mmDragEndAt = 0;
@@ -3598,12 +3652,17 @@ document.addEventListener('click', function(e) {
                 container.onmouseout = null;
                 container.onwheel = null;
                 container.onmousedown = null;
+                container.ontouchstart = null;
+                container.ontouchmove = null;
+                container.ontouchend = null;
+                container.ontouchcancel = null;
                 container.innerHTML =
                     '<div style="color:#6a5a4a;text-align:center;padding:40px;font-size:16px;">📜 当前过滤条件下暂无族人</div>';
                 if (infoDisplay) infoDisplay.innerHTML = '🖱 悬停节点查看详情';
                 chart = null;
                 mmSvg = null;
                 mmSize = null;
+                mmRootX = null;
                 mmFitted = false;
                 return;
             }
@@ -3616,13 +3675,14 @@ document.addEventListener('click', function(e) {
                 h: parseFloat(mmSvg.getAttribute('height')) || 1
             };
             chart = mmSvg;
+            mmRootX = treeData.__x;
+            mmLastW = container.clientWidth;
 
             if (!mmFitted) {
                 mmZoom = mmFitZoom();
                 mmFitted = true;
                 // 首次显示：始祖水平居中于视口，顶部对齐
-                const rootCx = treeData.__x;
-                requestAnimationFrame(function() { mmCenterRoot(rootCx); });
+                requestAnimationFrame(function() { mmCenterRoot(mmRootX); });
             }
             mmApplyZoom();
             mmBindEvents();
@@ -3635,8 +3695,27 @@ document.addEventListener('click', function(e) {
             const ch = (c.clientHeight || 600) - 24;
             let z = Math.min(cw / mmSize.w, ch / mmSize.h);
             z = Math.min(z, 1);                 // 小图保持 100%，不强制放大
-            z = Math.max(z, MM.FIT_MIN);        // 大图也不必缩到眯眼，保证初始可读
+            // 手机等窄屏放宽初始下限，避免一打开只看到一小块
+            const narrow = (c.clientWidth || 0) < 640;
+            z = Math.max(z, narrow ? MM.FIT_MIN_SMALL : MM.FIT_MIN);
             return z;
+        }
+
+        // 以视口内某点（默认中心）为锚点缩放
+        function mmZoomAt(target, cx, cy) {
+            const c = el.chart;
+            if (!mmSvg || !mmSize || !c) return;
+            const oldZoom = mmZoom;
+            const z = Math.min(MM.ZOOM_MAX, Math.max(MM.ZOOM_MIN, target));
+            if (Math.abs(z - oldZoom) < 0.0001) return;
+            const rect = c.getBoundingClientRect();
+            const px = (cx == null ? c.clientWidth / 2 : cx - rect.left);
+            const py = (cy == null ? c.clientHeight / 2 : cy - rect.top);
+            mmZoom = z;
+            mmApplyZoom();
+            const k = z / oldZoom;
+            c.scrollLeft = (c.scrollLeft + px) * k - px;
+            c.scrollTop = (c.scrollTop + py) * k - py;
         }
 
         // 首次显示：把始祖所在横坐标对齐到视口水平中心
@@ -3722,16 +3801,8 @@ document.addEventListener('click', function(e) {
             c.onwheel = function(e) {
                 if (!mmSvg || !mmSize) return;
                 e.preventDefault();
-                const rect = c.getBoundingClientRect();
-                const oldZoom = mmZoom;
                 const factor = e.deltaY < 0 ? MM.ZOOM_STEP : 1 / MM.ZOOM_STEP;
-                const z = Math.min(MM.ZOOM_MAX, Math.max(MM.ZOOM_MIN, oldZoom * factor));
-                if (Math.abs(z - oldZoom) < 0.001) return;
-                mmZoom = z;
-                mmApplyZoom();
-                const k = z / oldZoom;
-                c.scrollLeft = (c.scrollLeft + (e.clientX - rect.left)) * k - (e.clientX - rect.left);
-                c.scrollTop = (c.scrollTop + (e.clientY - rect.top)) * k - (e.clientY - rect.top);
+                mmZoomAt(mmZoom * factor, e.clientX, e.clientY);
             };
 
             c.onmousedown = function(e) {
@@ -3756,9 +3827,94 @@ document.addEventListener('click', function(e) {
                 document.addEventListener('mousemove', onMove);
                 document.addEventListener('mouseup', onUp);
             };
+
+            // 触屏：单指平移、双指捏合缩放（触屏设备没有滚轮，必须由脚本接管）
+            let tMode = 0;                 // 1 = 单指平移，2 = 双指捏合
+            let tStart = null;
+            let pinch = null;
+
+            function tMid(t1, t2) {
+                return { x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 };
+            }
+            function tDist(t1, t2) {
+                return Math.sqrt(Math.pow(t2.clientX - t1.clientX, 2) + Math.pow(t2.clientY - t1.clientY, 2));
+            }
+
+            c.ontouchstart = function(e) {
+                if (!mmSvg || !mmSize) return;
+                if (e.touches.length >= 2) {
+                    tMode = 2;
+                    mmDragged = false;
+                    const t1 = e.touches[0], t2 = e.touches[1];
+                    pinch = { dist: tDist(t1, t2), zoom: mmZoom, mid: tMid(t1, t2) };
+                } else if (e.touches.length === 1) {
+                    tMode = 1;
+                    mmDragged = false;
+                    tStart = {
+                        x: e.touches[0].clientX, y: e.touches[0].clientY,
+                        sl: c.scrollLeft, st: c.scrollTop
+                    };
+                }
+            };
+
+            c.ontouchmove = function(e) {
+                if (!mmSvg || !mmSize) return;
+                if (tMode === 2 && e.touches.length >= 2 && pinch) {
+                    e.preventDefault();
+                    mmDragged = true;
+                    const t1 = e.touches[0], t2 = e.touches[1];
+                    const d = tDist(t1, t2);
+                    if (pinch.dist > 0) {
+                        const mid = tMid(t1, t2);
+                        mmZoomAt(pinch.zoom * (d / pinch.dist), mid.x, mid.y);
+                    }
+                } else if (tMode === 1 && e.touches.length === 1 && tStart) {
+                    const dx = e.touches[0].clientX - tStart.x;
+                    const dy = e.touches[0].clientY - tStart.y;
+                    if (Math.abs(dx) + Math.abs(dy) > 6) mmDragged = true;
+                    if (mmDragged) {
+                        e.preventDefault();
+                        c.scrollLeft = tStart.sl - dx;
+                        c.scrollTop = tStart.st - dy;
+                    }
+                }
+            };
+
+            c.ontouchend = function(e) {
+                if (e.touches.length === 0) {
+                    tMode = 0; tStart = null; pinch = null;
+                    if (mmDragged) {
+                        mmDragEndAt = Date.now();
+                        setTimeout(function() { mmDragged = false; }, 260);
+                    }
+                } else if (e.touches.length === 1) {
+                    // 双指抬起一根：退回单指平移
+                    tMode = 1; pinch = null;
+                    tStart = {
+                        x: e.touches[0].clientX, y: e.touches[0].clientY,
+                        sl: c.scrollLeft, st: c.scrollTop
+                    };
+                }
+            };
+            c.ontouchcancel = function() {
+                tMode = 0; tStart = null; pinch = null; mmDragged = false;
+            };
         }
 
         // ---- 图形菜单 ----
+        // 窄屏：列表节点「⋯」入口，复用思维导图的操作菜单
+        function openNodeMenu(e, id) {
+            if (e && e.stopPropagation) e.stopPropagation();
+            const p = getPerson(id);
+            if (!p) return;
+            const btn = (e && e.currentTarget) || null;
+            const r = btn ? btn.getBoundingClientRect() : null;
+            const x = r ? r.left : ((e && e.clientX) || 0);
+            const y = r ? r.bottom : ((e && e.clientY) || 0);
+            gMeid = id;
+            showGraphMenu(x, y, p);
+        }
+
         function showGraphMenu(x, y, person) {
             const menu = el.gMenu;
             el.gMenuTitle.textContent = '操作 · ' + (person ? person.ming : '');
