@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>支谱·世系录</title>
-    <!-- 思维导图视图改为内置自绘 SVG 渲染，无需第三方图表库 -->
+    <title>支谱・世系树</title>
     <style>
         /* ===== 全局重置 & 变量 ===== */
         * {
@@ -71,10 +70,44 @@
             gap: 8px;
             color: var(--header-text);
         }
-        .header h1 small {
-            font-size: 13px;
+        /* 顶栏副信息区：房号胶囊 + 细竖线 + 最近保存时间；统一半透明浅色，不抢主标题焦点 */
+        .header h1 .hdr-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 2px;
             font-weight: 400;
-            color: rgba(255, 255, 255, 0.7);
+            line-height: 1;
+        }
+        .header h1 .hdr-meta[hidden] {
+            display: none;
+        }
+        .header h1 .hdr-room {
+            display: inline-flex;
+            align-items: center;
+            max-width: 180px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(255, 240, 230, 0.14);
+            border: 1px solid rgba(255, 240, 230, 0.22);
+            color: var(--header-text);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .header h1 .hdr-save {
+            color: rgba(245, 237, 228, 0.62);
+            font-size: 12.5px;
+            white-space: nowrap;
+        }
+        .header h1 .hdr-sep {
+            width: 1px;
+            height: 13px;
+            background: rgba(245, 237, 228, 0.32);
+            flex-shrink: 0;
         }
 
         .header-actions {
@@ -107,47 +140,62 @@
             pointer-events: none;
         }
 
-        .header-actions .btn-danger {
-            color: #f0b0a0;
-            border-color: rgba(200, 80, 60, 0.4);
+        /* 头部按钮：统一为半透明描边，仅「备份/导出」为主操作 */
+        .header-actions .hbtn {
+            color: var(--header-text);
+            border-color: var(--header-btn-border);
         }
-        .header-actions .btn-danger:hover {
-            background: rgba(200, 80, 60, 0.2);
+        .header-actions .hbtn:hover {
+            background: var(--header-btn-hover);
+            border-color: rgba(255, 255, 255, 0.5);
         }
-        .header-actions .btn-info {
-            color: #8fc5e8;
-            border-color: rgba(80, 160, 220, 0.3);
+        .header-actions .hbtn-primary {
+            background: rgba(255, 240, 230, 0.18);
+            border-color: rgba(255, 240, 230, 0.62);
+            font-weight: 600;
         }
-        .header-actions .btn-info:hover {
-            background: rgba(80, 160, 220, 0.15);
+        .header-actions .hbtn-primary:hover {
+            background: rgba(255, 240, 230, 0.3);
+            border-color: rgba(255, 255, 255, 0.75);
         }
-        .header-actions .btn-share {
-            color: #7ddfa0;
-            border-color: rgba(60, 200, 120, 0.3);
+
+        /* 「更多」下拉菜单 */
+        .header-more {
+            position: relative;
         }
-        .header-actions .btn-share:hover {
-            background: rgba(60, 200, 120, 0.15);
+        .header-more .more-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            min-width: 168px;
+            background: #fffdf9;
+            border: 1px solid #e6dccd;
+            border-radius: 10px;
+            box-shadow: 0 10px 26px rgba(60, 40, 20, 0.18);
+            padding: 6px;
+            z-index: 60;
         }
-        .header-actions .btn-log {
-            color: #c8b0e8;
-            border-color: rgba(180, 140, 220, 0.35);
+        .header-more .more-menu.show {
+            display: block;
         }
-        .header-actions .btn-log:hover {
-            background: rgba(180, 140, 220, 0.15);
+        .header-more .more-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 9px 12px;
+            background: transparent;
+            border: none;
+            border-radius: 7px;
+            color: #4a3a2a;
+            font-size: 13px;
+            text-align: left;
+            cursor: pointer;
+            white-space: nowrap;
         }
-        .header-actions .btn-stats {
-            color: #e8c080;
-            border-color: rgba(220, 180, 80, 0.3);
-        }
-        .header-actions .btn-stats:hover {
-            background: rgba(220, 180, 80, 0.15);
-        }
-        .header-actions .btn-about {
-            color: #d4c0a8;
-            border-color: rgba(200, 180, 160, 0.3);
-        }
-        .header-actions .btn-about:hover {
-            background: rgba(200, 180, 160, 0.15);
+        .header-more .more-item:hover {
+            background: #f2ece2;
         }
 
         /* ===== 工具条 ===== */
@@ -231,6 +279,61 @@
             pointer-events: none;
         }
 
+        /* 「添加族人」主操作按钮：靛蓝渐变胶囊，圆形加号徽标；与墨绿（列表态）琥珀金（导图态）砖红（危险操作）互不混淆 */
+        .toolbar .btn-add {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 20px;
+            border: 1px solid #33489c;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #4a63c4 0%, #35479e 100%);
+            color: #fff;
+            font-size: 13.5px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            line-height: 1;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 10px rgba(53, 71, 158, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+            transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.12s ease;
+        }
+        .toolbar .btn-add .ba-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.24);
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .toolbar .btn-add:hover {
+            background: linear-gradient(180deg, #4058b8 0%, #2c3d8c 100%);
+            border-color: #2a3a85;
+            box-shadow: 0 5px 16px rgba(53, 71, 158, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+        .toolbar .btn-add:active {
+            transform: translateY(0) scale(0.97);
+            box-shadow: 0 1px 4px rgba(53, 71, 158, 0.34);
+        }
+        .toolbar .btn-add:focus-visible {
+            outline: 2px solid #35479e;
+            outline-offset: 2px;
+        }
+
+        /* 工具栏分组竖线分隔符 */
+        .toolbar .tb-divider {
+            width: 1px;
+            height: 24px;
+            background: rgba(160, 140, 120, 0.35);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+
         .toolbar .right-group {
             display: flex;
             align-items: center;
@@ -240,41 +343,69 @@
             max-width: 440px;
         }
 
-        .view-group {
-            display: flex;
-            gap: 4px;
+        /* 视图切换：两个并列按钮（缩进列表=墨绿 / 思维导图=琥珀金），颜色区分明确 */
+        .view-switch {
+            display: inline-flex;
             align-items: center;
+            gap: 6px;
+            height: 35px;
+            box-sizing: border-box;
+            padding: 3px;
+            border: 1px solid rgba(140, 120, 95, 0.22);
+            border-radius: 10px;
+            background: rgba(140, 120, 95, 0.08);
         }
-        .view-group .vbtn {
-            padding: 7px 18px;
+        .vs-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 100%;
+            padding: 0 14px;
             border: 1px solid transparent;
             border-radius: 8px;
             background: transparent;
-            font-size: 14px;
-            color: rgba(74, 58, 42, 0.6);
+            color: #857459;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            line-height: 1;
             cursor: pointer;
-            transition: all 0.25s ease;
             white-space: nowrap;
-            font-weight: 500;
+            transition: background 0.22s ease, color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.12s ease;
         }
-        .view-group .vbtn:hover {
-            background: rgba(0, 0, 0, 0.04);
-            color: var(--toolbar-text);
+        .vs-btn .vs-icon {
+            font-size: 14px;
+            line-height: 1;
         }
-        .view-group .vbtn.active {
+        .vs-btn:hover {
+            background: rgba(140, 120, 95, 0.14);
+        }
+        .vs-btn:active {
+            transform: scale(0.97);
+        }
+        .vs-btn:focus-visible {
+            outline: 2px solid #8a6415;
+            outline-offset: 2px;
+        }
+        /* 激活态：缩进列表 = 墨绿实心 */
+        .vs-btn.vs-list.active {
             background: #5b8c7c;
+            border-color: #4a7566;
             color: #fff;
-            border-color: #5b8c7c;
-            box-shadow: 0 2px 8px rgba(91, 140, 124, 0.25);
+            box-shadow: 0 2px 8px rgba(91, 140, 124, 0.32);
         }
-        .view-group .vbtn.active:hover {
+        .vs-btn.vs-list.active:hover {
             background: #4a7566;
         }
-        .view-group .divider {
-            width: 1px;
-            height: 28px;
-            background: rgba(160, 140, 120, 0.3);
-            margin: 0 4px;
+        /* 激活态：思维导图 = 琥珀金实心 */
+        .vs-btn.vs-graph.active {
+            background: #b8862f;
+            border-color: #9d701f;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(184, 134, 47, 0.34);
+        }
+        .vs-btn.vs-graph.active:hover {
+            background: #a1761f;
         }
 
         .search-wrap {
@@ -291,6 +422,10 @@
         .search-wrap:focus-within {
             border-color: #5b8c7c;
             box-shadow: 0 0 0 3px rgba(91, 140, 124, 0.15);
+        }
+        .search-wrap.disabled {
+            opacity: 0.5;
+            pointer-events: none;
         }
         .search-wrap input {
             flex: 1;
@@ -376,6 +511,93 @@
             color: #b0a090;
             padding: 60px 0;
             font-size: 16px;
+        }
+
+        /* 空状态引导区：把「要做什么」变成「马上能做」 */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px 52px;
+            color: #8a7a68;
+        }
+        .empty-state .es-icon {
+            font-size: 40px;
+            line-height: 1;
+            margin-bottom: 14px;
+        }
+        .empty-state .es-title {
+            font-size: 18px;
+            color: #4a3a2a;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .empty-state .es-desc {
+            font-size: 14px;
+            color: #a2937f;
+            max-width: 460px;
+            margin: 0 auto 20px;
+            line-height: 1.7;
+        }
+        .empty-state .es-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .empty-state .es-btn {
+            padding: 9px 22px;
+            border: 1px solid rgba(160, 140, 120, 0.35);
+            border-radius: 8px;
+            background: #fff;
+            color: #4a3a2a;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            white-space: nowrap;
+        }
+        .empty-state .es-btn:hover {
+            background: #f6f1e9;
+            border-color: rgba(160, 140, 120, 0.6);
+            transform: translateY(-1px);
+        }
+        .empty-state .es-primary {
+            background: #5b8c7c;
+            border-color: #5b8c7c;
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 3px 10px rgba(91, 140, 124, 0.28);
+        }
+        .empty-state .es-primary:hover {
+            background: #4a7566;
+            border-color: #4a7566;
+        }
+        .empty-state .es-tip {
+            font-size: 12.5px;
+            color: #b3a693;
+        }
+
+        /* 底部状态条 */
+        .app-footer {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px dashed rgba(160, 140, 120, 0.3);
+            font-size: 12.5px;
+            color: #a2937f;
+        }
+        .app-footer .af-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #5b8c7c;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 3px rgba(91, 140, 124, 0.15);
+        }
+        .app-footer .af-sep {
+            color: rgba(160, 140, 120, 0.6);
         }
 
         /* ===== 聚焦横幅 ===== */
@@ -863,13 +1085,13 @@
         .share-options .btn-pdf:hover {
             background: rgba(220, 100, 100, 0.25);
         }
-        .btn-html {
+        .share-options .btn-html {
             border-color: #2a9d8f !important;
-            background: #f0faf8 !important;
+            background: #eefaf7 !important;
             color: #1e7a6f !important;
         }
-        .btn-html:hover {
-            background: #ddf5f0 !important;
+        .share-options .btn-html:hover {
+            background: #d9f4ee !important;
         }
         #importFile {
             display: none;
@@ -1126,8 +1348,16 @@
                 padding: 8px 12px;
                 font-size: 13px;
             }
-            .view-group .vbtn {
-                padding: 8px 14px;
+            .view-switch {
+                height: 34px;
+                gap: 4px;
+                padding: 3px;
+            }
+            .vs-btn {
+                padding: 0 10px;
+                font-size: 12.5px;
+            }
+            .vs-btn .vs-icon {
                 font-size: 13px;
             }
         }
@@ -1143,8 +1373,8 @@
             .header h1 {
                 font-size: 19px;
             }
-            .header h1 small {
-                font-size: 12px;
+            .header h1 .hdr-meta {
+                font-size: 11.5px;
             }
             .header-actions button {
                 font-size: 12px;
@@ -1166,9 +1396,6 @@
             }
             .search-wrap {
                 flex: 1;
-            }
-            .view-group {
-                justify-content: center;
             }
             .modal-box {
                 padding: 18px 16px;
@@ -1261,6 +1488,14 @@
             .header h1 {
                 font-size: 17px;
             }
+            /* 窄屏：副信息只留房号，隐藏竖线与保存时间，避免顶栏拥挤换行 */
+            .header h1 .hdr-save,
+            .header h1 .hdr-sep {
+                display: none;
+            }
+            .header h1 .hdr-room {
+                max-width: 110px;
+            }
             .header-actions {
                 gap: 4px;
             }
@@ -1272,9 +1507,17 @@
                 font-size: 12px;
                 padding: 5px 10px;
             }
-            .view-group .vbtn {
-                font-size: 13px;
-                padding: 5px 12px;
+            .view-switch {
+                height: 32px;
+                gap: 3px;
+                padding: 2px;
+            }
+            .vs-btn {
+                padding: 0 8px;
+                font-size: 12px;
+            }
+            .vs-btn .vs-icon {
+                font-size: 12.5px;
             }
             .search-wrap input {
                 font-size: 13px;
@@ -1361,31 +1604,44 @@
     <div class="app" id="app">
         <!-- 头部 -->
         <header class="header">
-            <h1>📜 支谱・世系录 <small id="zxDisplay"></small></h1>
+            <h1>📜 支谱・世系树
+                <span class="hdr-meta" id="zxDisplay">
+                    <span class="hdr-room" id="zxRoom">某某房</span>
+                    <span class="hdr-sep"></span>
+                    <span class="hdr-save" id="zxSave"></span>
+                </span>
+            </h1>
             <div class="header-actions">
-                <button onclick="openInfo()" class="btn-info" title="支系信息" aria-label="打开支系信息弹窗">📋 世系信息</button>
-                <button onclick="openShare()" class="btn-share" title="备份/导出" aria-label="备份导出族谱数据">📤 备份/导出</button>
-                <button onclick="openLog()" class="btn-log" title="日志" aria-label="打开事件日志">🕒 日志</button>
-                <button onclick="openStats()" class="btn-stats" title="统计" aria-label="打开统计仪表板">📊 统计</button>
-                <button onclick="openAbout()" class="btn-about" title="关于" aria-label="关于本工具">ℹ️ 关于</button>
+                <button onclick="openInfo()" class="hbtn" title="支系信息" aria-label="打开支系信息弹窗">📋 世系信息</button>
+                <button onclick="openShare()" class="hbtn hbtn-primary" title="备份/导出" aria-label="备份导出族谱数据">📤 备份/导出</button>
+                <button onclick="openStats()" class="hbtn" title="统计" aria-label="打开统计仪表板">📊 统计</button>
+                <div class="header-more">
+                    <button onclick="toggleHeaderMenu(event)" class="hbtn" id="headerMoreBtn" title="更多功能" aria-label="更多功能">⋯ 更多</button>
+                    <div class="more-menu" id="headerMoreMenu">
+                        <button class="more-item" onclick="openLog(); toggleHeaderMenu()">🕒 日志</button>
+                        <button class="more-item" onclick="openAbout(); toggleHeaderMenu()">ℹ️ 关于</button>
+                    </div>
+                </div>
             </div>
         </header>
 
         <!-- ===== 工具条 ===== -->
         <div class="toolbar">
             <div class="left-group">
-                <div class="view-group">
-                    <button class="vbtn active" id="viewListBtn" onclick="switchView('list')">☰ 缩进列表</button>
-                    <span class="divider"></span>
-                    <button class="vbtn" id="viewGraphBtn" onclick="switchView('graph')">🌳 思维导图</button>
+                <button id="btnAddRoot" onclick="openAddNode()" class="tool-btn btn-add" title="添加顶层族人（始祖 / 支系）" aria-label="添加族人"><span class="ba-icon">＋</span><span>添加族人</span></button>
+                <span class="tb-divider"></span>
+                <div class="view-switch" role="group" aria-label="视图切换">
+                    <button class="vs-btn vs-list active" id="viewListBtn" onclick="switchView('list')" title="切换到缩进列表视图" aria-label="缩进列表视图" aria-pressed="true"><span class="vs-icon">☰</span><span class="vs-label">缩进列表</span></button>
+                    <button class="vs-btn vs-graph" id="viewGraphBtn" onclick="switchView('graph')" title="切换到思维导图视图" aria-label="思维导图视图" aria-pressed="false"><span class="vs-icon">🌳</span><span class="vs-label">思维导图</span></button>
                 </div>
             </div>
 
             <div class="center-group">
-                <button id="btnReset" onclick="openReset()" class="btn-reset" title="重置" aria-label="重置所有族谱数据">↺ 重置</button>
-                <button id="btnUndo" onclick="undo()" class="btn-undo" title="撤销" aria-label="撤销上一步操作">↩ 撤销</button>
-                <button id="btnRedo" onclick="redo()" class="btn-redo" title="重做" aria-label="重做上一步撤销的操作">↪ 重做</button>
-                <button onclick="toggleExpandAll()" class="btn-fold" id="toggleExpandAllBtn" aria-label="全部展开或折叠">🔻 全部展开</button>
+                <button id="btnUndo" onclick="undo()" class="tool-btn" title="撤销（Ctrl+Z）" aria-label="撤销上一步操作">↩ 撤销</button>
+                <button id="btnRedo" onclick="redo()" class="tool-btn" title="重做（Ctrl+Y）" aria-label="重做上一步撤销的操作">↪ 重做</button>
+                <button onclick="toggleExpandAll()" class="tool-btn" id="toggleExpandAllBtn" aria-label="全部展开或折叠">🔻 全部展开</button>
+                <span class="tb-divider"></span>
+                <button id="btnReset" onclick="openReset()" class="tool-btn btn-reset" title="重置族谱数据（清空全部族人，可撤销）" aria-label="重置所有族谱数据">↺ 重置数据</button>
             </div>
 
             <div class="right-group">
@@ -1406,11 +1662,19 @@
 
             <div class="list-view active" id="listView">
                 <ul class="tree-root" id="treeRoot"></ul>
-                <div id="treeEmpty" class="empty-tip" style="display:none;">🌱 暂无族人，请添加始祖</div>
+                <div id="treeEmpty" class="empty-state" style="display:none;"></div>
             </div>
             <div class="graph-view" id="graphView">
                 <div id="chartContainer" class="chart"></div>                <div id="nodeInfoDisplay" class="node-info-display">🖱 悬停节点查看详情</div>
             </div>
+        </div>
+
+        <!-- 底部状态条 -->
+        <div class="app-footer">
+            <span class="af-dot"></span>
+            <span>所有编辑自动保存于本机浏览器</span>
+            <span class="af-sep">·</span>
+            <span>建议定期用「备份/导出」保存 JSON 文件</span>
         </div>
     </div>
 
@@ -1441,8 +1705,8 @@
                     </div>
                 </div>
                 <div>
-                    <label>世代 <span style="font-size:12px;color:#888;font-weight:400;">（自动计算）</span></label>
-                    <input type="number" id="fShidai" value="1" min="1" readonly style="background:#f5f5f5;color:#555;cursor:not-allowed;" />
+                    <label>世代 <span id="shidaiHint" style="font-size:12px;color:#888;font-weight:400;">（自动计算）</span></label>
+                    <input type="number" id="fShidai" value="1" min="1" />
                 </div>
             </div>
             <div class="row2">
@@ -1529,7 +1793,7 @@
     <div class="modal-mask" id="aboutModalMask">
         <div class="modal-box">
             <div class="about-text">
-                <h2>ℹ️ 关于本族谱工具 <span style="font-size:0.75em;opacity:0.6;">V12.8</span></h2>
+                <h2>ℹ️ 关于本族谱工具 <span style="font-size:0.75em;opacity:0.6;">V13.3</span></h2>
 
                 <p><strong>💾 数据存储：</strong>纯本地网页，数据保存在浏览器 localStorage，无需联网。<br />
                 <span style="color:#c0392b;font-weight:500;">⚠️ 请定期用「备份/导出」保存 JSON 文件，防止数据丢失。</span></p>
@@ -1626,6 +1890,8 @@
             chart: $('chartContainer'),
             search: $('searchInput'),
             zxDisplay: $('zxDisplay'),
+            zxRoom: $('zxRoom'),
+            zxSave: $('zxSave'),
             toast: $('toast'),
             modal: $('modalMask'),
             infoModal: $('infoModalMask'),
@@ -1645,6 +1911,7 @@
             fPaihangInput: $('fPaihangInput'),
             fPaihangSelect: $('fPaihangSelect'),
             fShidai: $('fShidai'),
+            shidaiHint: $('shidaiHint'),
             fJiguan: $('fJiguan'),
             fShengri: $('fShengri'),
             fMori: $('fMori'),
@@ -1658,8 +1925,8 @@
             btnReset: $('btnReset'),
             btnUndo: $('btnUndo'),
             btnRedo: $('btnRedo'),
-            viewList: $('viewListBtn'),
-            viewGraph: $('viewGraphBtn'),
+            viewListBtn: $('viewListBtn'),
+            viewGraphBtn: $('viewGraphBtn'),
             gMenu: $('graphMenu'),
             gMenuTitle: $('gMenuTitle'),
             gMenuToggle: $('gMenuToggle'),
@@ -1994,7 +2261,19 @@
         }
 
         function updateDisplay() {
-            el.zxDisplay.textContent = '｜' + (data.info.zxming || '某某房') + '｜记录日期：' + (data.info.zxdate || '');
+            // 顶栏副信息：房号 + 最近保存时间；无值时对应片段自动隐藏，不留空占位
+            const room = (data.info.zxming || '').trim() || '某某房';
+            const date = (data.info.zxdate || '').trim();
+            if (el.zxRoom) el.zxRoom.textContent = room;
+            if (el.zxSave) {
+                el.zxSave.textContent = date ? '最近保存 ' + date : '';
+                el.zxSave.hidden = !date;
+            }
+            if (el.zxDisplay) {
+                el.zxDisplay.hidden = false;
+                const sep = el.zxDisplay.querySelector('.hdr-sep');
+                if (sep) sep.hidden = !date;
+            }
         }
 
         // ============================================================
@@ -2016,20 +2295,22 @@
             const roots = persons.filter(p => !p.upid || !allIds.has(p.upid));
 
             const MAX_DEPTH = 100;
-            function traverse(node, val) {
-                if (val > MAX_DEPTH) return;
-                node.shidai = val;
+            // 始祖（顶层节点）的世代由用户手动填写，作为本支推算基准；
+            // 后人世代一律以始祖为基准自动推算：子/女 = 父辈 + 1，配偶 = 与夫同世。
+            function traverse(node, depth) {
+                if (depth > MAX_DEPTH) return;
                 const children = childrenMap.get(node.meid) || [];
                 children.forEach(child => {
-                    if (child.upgx === '配') {
-                        traverse(child, val);
-                    } else {
-                        traverse(child, val + 1);
-                    }
+                    child.shidai = (child.upgx === '配') ? node.shidai : node.shidai + 1;
+                    traverse(child, depth + 1);
                 });
             }
 
-            roots.forEach(root => traverse(root, 1));
+            roots.forEach(root => {
+                const base = parseInt(root.shidai, 10);
+                root.shidai = (base && base >= 1) ? base : 1;
+                traverse(root, 1);
+            });
 
             const visited = new Set();
             function markVisited(node) {
@@ -2369,18 +2650,36 @@
             return input.value.trim();
         }
 
-        function updateShidaiDisplay() {
-            const upid = el.fUpid.value.trim();
-            const upgx = el.fUpgx.value;
-            let val = 1;
-            if (upid) {
-                const parent = getPerson(upid);
-                if (parent) {
-                    val = (upgx === '配') ? parent.shidai : parent.shidai + 1;
-                }
-            }
-            el.fShidai.value = val;
+        // 世代字段：仅「始祖」（无父辈的顶层节点）可手动填写，
+        // 其余后人一律只读并自动推算（子/女 = 父辈 + 1，配偶 = 与夫同世）。
+        function isRootForm() {
+            return !el.fUpid.value.trim();
         }
+
+        function syncShidaiField() {
+            const isRoot = isRootForm();
+            el.fShidai.readOnly = !isRoot;
+            el.fShidai.style.background = isRoot ? '#fff' : '#f5f5f5';
+            el.fShidai.style.color = isRoot ? '#2c3a35' : '#555';
+            el.fShidai.style.cursor = isRoot ? 'text' : 'not-allowed';
+            el.fShidai.title = isRoot ? '始祖世代可手动填写，后人世代将自动重算' : '由始祖世代自动推算，不可修改';
+            if (el.shidaiHint) {
+                el.shidaiHint.textContent = isRoot ? '（始祖可修改）' : '（自动计算）';
+                el.shidaiHint.style.color = isRoot ? '#5b8c7c' : '#888';
+            }
+            if (isRoot) {
+                const v = parseInt(el.fShidai.value, 10);
+                if (!v || v < 1) el.fShidai.value = 1;
+            } else {
+                let val = 1;
+                const parent = getPerson(el.fUpid.value.trim());
+                if (parent) val = (el.fUpgx.value === '配') ? parent.shidai : parent.shidai + 1;
+                el.fShidai.value = val;
+            }
+        }
+
+        // 兼容既有调用点
+        function updateShidaiDisplay() { syncShidaiField(); }
 
         // ---- 弹窗控制 ----
         function openModal() { el.modal.classList.add('active');
@@ -2471,24 +2770,18 @@
         el.resetModal.addEventListener('click', e => { if (e.target === el.resetModal) closeReset(); });
 
         el.fUpgx.addEventListener('change', function() {
-            const upid = el.fUpid.value.trim();
-            if (upid) {
-                const parent = getPerson(upid);
-                if (parent) {
-                    el.fShidai.value = this.value === '配' ? parent.shidai : parent.shidai + 1;
-                }
-            }
             const isSpouse = this.value === '配';
             const currentVal = getPaihangValue();
             setPaihangMode(isSpouse, isSpouse ? (currentVal || '原配') : currentVal);
             el.fPaihangInput.placeholder = isSpouse ? '' : '填写排行数字';
+            syncShidaiField();
         });
 
         el.fUpid.addEventListener('change', updateShidaiDisplay);
 
         // ---- 新增/编辑/删除节点 ----
         function openAddNode(upid) {
-            el.modalTitle.textContent = '➕ 添加下级族人';
+            el.modalTitle.textContent = upid ? '➕ 添加下级族人' : '➕ 添加始祖 / 顶层族人';
             el.editMeid.value = '';
             el.fMing.value = '';
             el.fZihao.value = '';
@@ -2497,12 +2790,14 @@
             el.fMuidSelect.value = '';
             el.fPaihangInput.value = '';
             el.fPaihangSelect.value = '原配';
-            let defaultShidai = 1;
+            // 世代：新增始祖默认 1（可手动修改）；新增后人则由始祖自动推算
             if (upid) {
                 const parent = getPerson(upid);
-                if (parent) defaultShidai = parent.shidai + 1;
+                el.fShidai.value = parent ? parent.shidai + 1 : 1;
+            } else {
+                el.fShidai.value = 1;
             }
-            el.fShidai.value = defaultShidai;
+            syncShidaiField();
             el.fJiguan.value = '';
             el.fShengri.value = '';
             el.fMori.value = '';
@@ -2527,7 +2822,8 @@
             el.fUpgx.value = p.upgx || '子';
             el.fUpid.value = p.upid || '';
             el.fMuidSelect.value = p.muid || '';
-            updateShidaiDisplay();
+            el.fShidai.value = p.shidai || 1;
+            syncShidaiField();
             el.fJiguan.value = p.jiguan || '';
             el.fShengri.value = p.shengri || '';
             el.fMori.value = p.mori || '';
@@ -2569,6 +2865,10 @@
                 if (parent) {
                     shidai = (upgx === '配') ? parent.shidai : parent.shidai + 1;
                 }
+            } else {
+                // 始祖：采用弹窗手填的世代，作为本支推算基准
+                const manual = parseInt(el.fShidai.value, 10);
+                shidai = (manual && manual >= 1) ? manual : 1;
             }
             const jiguan = el.fJiguan.value.trim();
             const shengri = el.fShengri.value.trim();
@@ -2577,7 +2877,6 @@
             const lxfs = el.fLxfs.value.trim();
             const jianjie = el.fJianjie.value.trim();
 
-            if (!upid) shidai = 1;
             if (upid && !getPerson(upid)) { toast('父ID不存在，已清空');
                 upid = null; }
             if (muid && !getPerson(muid)) toast('所选母ID无效，已清空');
@@ -2600,6 +2899,7 @@
                 const oldPaihang = p.paihang;
                 Object.assign(p, { ming, zihao, upgx, upid, muid, paihang, shidai, jiguan, shengri, mori, zangdi, lxfs,
                     jianjie });
+                recalculateAllShidai();
                 recalcAllPaihang();
                 saveData();
                 refreshView();
@@ -2614,6 +2914,7 @@
                 const newId = genMeid();
                 data.persons.push({ meid: newId, upid, muid, ming, zihao, upgx, paihang, shidai, jiguan, shengri, mori,
                     zangdi, lxfs, jianjie });
+                recalculateAllShidai();
                 recalcAllPaihang();
                 saveData();
                 refreshView();
@@ -2838,7 +3139,7 @@
                 return toast('暂无族谱数据');
             }
             let html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' +
-                (data.info.zxming || '族谱') + ' 世系录</title>' +
+                (data.info.zxming || '族谱') + ' 世系树</title>' +
                 '<style>' +
                 'body{font-family:"SimSun",SimSun-ExtB,serif;padding:2cm;margin:0;font-size:12px;line-height:1.8;color:#1a1a1a;}' +
                 '.title{text-align:center;font-size:22px;font-weight:bold;margin-bottom:20px;color:#2c3a35;}' +
@@ -2869,7 +3170,7 @@
                 '.name-spouse{color:#000000 !important;}' +
                 '}' +
                 '</style></head><body>';
-            html += '<div class="title">' + (data.info.zxming || '族谱') + ' · 世系录</div>';
+            html += '<div class="title">' + (data.info.zxming || '族谱') + ' · 世系树</div>';
             html += '<div class="info">记录日期：' + (data.info.zxdate || '') + ' | 导出时间：' +
                 new Date().toLocaleString() + '</div>';
             html += '<div class="tree"><ul>';
@@ -3016,7 +3317,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(title)} · 世系录</title>
+<title>${esc(title)} · 世系树</title>
 <style>
 body{font-family:"SimSun","SimSun-ExtB",serif;padding:2cm;margin:0;font-size:13px;line-height:2;color:#1a1a1a;background:#fff;}
 h1.zh-title{font-size:22px;font-weight:bold;margin-bottom:10px;color:#2c3a35;font-family:"SimSun","SimSun-ExtB",serif;}
@@ -3047,7 +3348,7 @@ nobr{white-space:nowrap;}
 </style>
 </head>
 <body>
-<h1 class="zh-title">${esc(title)} · 世系录</h1>
+<h1 class="zh-title">${esc(title)} · 世系树</h1>
 <div class="meta">记录日期：${esc(zxDate)} | 导出时间：${esc(exportTime)} | 共 ${totalCount} 位族人</div>
 <div class="hint">○男嗣　★女儿　◎配偶　【点击姓名可放大查看完整详情】</div>
 <br>
@@ -3088,7 +3389,7 @@ document.addEventListener('click', function(e) {
 
             try {
                 downloadBlob(html, 'html', 'text/html');
-                logAction('导出', '导出网页版 HTML 世系录（点击姓名看详情），共 ' + totalCount + ' 位族人');
+                logAction('导出', '导出网页版 HTML 世系树（点击姓名看详情），共 ' + totalCount + ' 位族人');
                 toast('网页版 HTML 导出成功');
             } catch (e) {
                 toast('HTML 导出失败：' + e.message);
@@ -3133,14 +3434,28 @@ document.addEventListener('click', function(e) {
         }
 
         // ---- 视图切换 ----
+        // 两个并列按钮：缩进列表 / 思维导图，激活项实心高亮、颜色各异
+        function setViewSwitchUI(view) {
+            const isGraph = view === 'graph';
+            const lb = el.viewListBtn;
+            const gb = el.viewGraphBtn;
+            if (lb) {
+                lb.classList.toggle('active', !isGraph);
+                lb.setAttribute('aria-pressed', !isGraph ? 'true' : 'false');
+            }
+            if (gb) {
+                gb.classList.toggle('active', isGraph);
+                gb.setAttribute('aria-pressed', isGraph ? 'true' : 'false');
+            }
+        }
+
         function switchView(view) {
             if (view === currentView) return;
             if (view === 'list') {
                 destroyChart();
             }
             currentView = view;
-            el.viewList.classList.toggle('active', view === 'list');
-            el.viewGraph.classList.toggle('active', view === 'graph');
+            setViewSwitchUI(view);
             el.listView.classList.toggle('active', view === 'list');
             el.graphView.classList.toggle('active', view === 'graph');
             if (view === 'graph') {
@@ -3150,6 +3465,7 @@ document.addEventListener('click', function(e) {
                 renderList();
                 window.removeEventListener('resize', onResize);
             }
+            updateToolbarState();
             closeGraphMenu();
         }
 
@@ -3190,20 +3506,43 @@ document.addEventListener('click', function(e) {
         }
 
         // ---- 列表视图 ----
+        // 空状态：'add' 无任何族人时引导建档；'filter' 检索无结果时提示清空条件
+        function showEmptyState(mode) {
+            const box = el.treeEmpty;
+            if (mode === 'add') {
+                box.innerHTML =
+                    '<div class="es-icon">🌱</div>' +
+                    '<h3 class="es-title">从添加始祖开始，建立本支世系</h3>' +
+                    '<p class="es-desc">录入始祖后即可逐代添加子嗣，系统会自动生成世系缩进表与思维导图。</p>' +
+                    '<div class="es-actions">' +
+                    '<button class="es-btn es-primary" onclick="openAddNode()">➕ 添加始祖</button>' +
+                    '<button class="es-btn" onclick="openShare()">📂 导入族谱文件</button>' +
+                    '</div>' +
+                    '<p class="es-tip">已有 JSON 备份时，可点右上角「备份/导出」导入恢复。</p>';
+            } else {
+                box.innerHTML =
+                    '<div class="es-icon">🔍</div>' +
+                    '<h3 class="es-title">没有符合条件的族人</h3>' +
+                    '<p class="es-desc">换个谱名或字号再试，或清空检索条件查看全部族人。</p>' +
+                    '<div class="es-actions">' +
+                    '<button class="es-btn" onclick="clearSearch()">清空检索</button>' +
+                    '</div>';
+            }
+            box.style.display = 'block';
+        }
+
         function renderList() {
             const wrap = el.treeRoot;
             const keyword = el.search.value.trim();
             if (!data.persons.length) {
                 wrap.innerHTML = '';
-                el.treeEmpty.style.display = 'block';
-                el.treeEmpty.textContent = '🌱 暂无族人，请添加始祖';
+                showEmptyState('add');
                 return;
             }
             const roots = findRoots();
             if (!roots.length) {
                 wrap.innerHTML = '';
-                el.treeEmpty.style.display = 'block';
-                el.treeEmpty.textContent = '🌱 暂无族人，请添加始祖';
+                showEmptyState('add');
                 return;
             }
             const showSet = getAllMatchPersons(keyword);
@@ -3213,8 +3552,7 @@ document.addEventListener('click', function(e) {
             wrap.innerHTML = html;
 
             if (!wrap.innerHTML.trim()) {
-                el.treeEmpty.style.display = 'block';
-                el.treeEmpty.textContent = '🔍 当前过滤条件下无可显示的族人';
+                showEmptyState('filter');
             } else {
                 el.treeEmpty.style.display = 'none';
             }
@@ -3988,6 +4326,7 @@ document.addEventListener('click', function(e) {
             else renderGraph();
             updateAllExpandedFlag();
             updateFocusUI();
+            updateToolbarState();
         }
 
         // ---- Toast ----
@@ -4091,11 +4430,35 @@ document.addEventListener('click', function(e) {
             toast('日志已清空');
         }
 
+        // ---- 头部「更多」菜单 & 工具条状态 ----
+        function toggleHeaderMenu(ev) {
+            if (ev) ev.stopPropagation();
+            const m = document.getElementById('headerMoreMenu');
+            if (m) m.classList.toggle('show');
+        }
+        document.addEventListener('click', function(e) {
+            const m = document.getElementById('headerMoreMenu');
+            if (m && m.classList.contains('show') && !m.contains(e.target) && e.target.id !== 'headerMoreBtn') {
+                m.classList.remove('show');
+            }
+        });
+
+        // 无数据时禁用「全部展开 / 重置数据 / 检索」，避免无效操作
+        function updateToolbarState() {
+            const total = (data.persons || []).length;
+            if (el.toggleExpandAllBtn) el.toggleExpandAllBtn.disabled = total <= 1;
+            if (el.btnReset) el.btnReset.disabled = total === 0;
+            if (el.search) el.search.disabled = total === 0;
+            const sw = document.querySelector('.search-wrap');
+            if (sw) sw.classList.toggle('disabled', total === 0);
+        }
+
         // ---- 启动 ----
         document.addEventListener('DOMContentLoaded', function() {
             updateFocusUI();
             loadData();
             switchView('list');
+            setViewSwitchUI(currentView);
             updateUndoRedo();
             console.info('[族谱] ' + getStorageInfo());
         });
